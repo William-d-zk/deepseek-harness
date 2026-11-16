@@ -267,7 +267,7 @@ describe('SessionSkillCatalog', () => {
     ctx.provide('remoteAccess', { admitsSession: () => false } as never)
     const catalog = new SessionSkillCatalog(ctx)
 
-    await expect(catalog.list({ sessionId: SessionId('skill-scope') }, new AbortController().signal))
+    await expect(catalog.list({ sessionId: brandString<SessionId>('skill-scope') }, new AbortController().signal))
       .rejects.toMatchObject({ code: 'remote-access/denied' })
   })
 

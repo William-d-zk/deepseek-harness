@@ -129,6 +129,7 @@ export interface RemoteSessionHints {
   readonly workspacePath?: string
 }
 
+/** Deployment-authored account-scoped access policy for remote Session operations. */
 export interface RemoteAccountPolicy {
   /**
    * Whether the account may see and operate one Session. Answers

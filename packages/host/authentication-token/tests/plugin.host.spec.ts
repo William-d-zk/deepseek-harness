@@ -38,6 +38,8 @@ async function mounted(secure = false, before?: (ctx: Context) => void) {
     },
     fetch: { register() { throw new Error('Fetch routes are outside this fixture') } },
     createSharedFetchHandler() { throw new Error('Fetch dispatch is outside this fixture') },
+    registerAccountResolver() { throw new Error('Account resolution is outside this fixture') },
+    async resolveAccount() { return null },
     admit() { throw new Error('Combined admission is outside this fixture') },
     createPeer,
   }

@@ -789,8 +789,8 @@ describe('SessionProjectionCache listing read', () => {
 describe('SessionProjectionCache drop face', () => {
   it('forgets one session durably, leaves its siblings alone, and repeats as a no-op', async () => {
     const { ctx, root, cache } = await harness()
-    const doomed = SessionId('doomed')
-    const kept = SessionId('kept')
+    const doomed = brandString<SessionId>('doomed')
+    const kept = brandString<SessionId>('kept')
     const createdDoomed = whenWritten(ctx, doomed)
     const createdKept = whenWritten(ctx, kept)
     const doomedSession = ctx.sessions.create(doomed)
@@ -814,7 +814,7 @@ describe('SessionProjectionCache drop face', () => {
 
     // A repeat, and an id the cache never held, are no-ops at the medium.
     await expect(cache.forget(doomed)).resolves.toBeUndefined()
-    await expect(cache.forget(SessionId('never-cached'))).resolves.toBeUndefined()
+    await expect(cache.forget(brandString<SessionId>('never-cached'))).resolves.toBeUndefined()
     expect(deleted).toEqual(['doomed'])
     expect(cache.cachedSnapshot(keptSession.header)).toBeDefined()
   })
@@ -822,7 +822,7 @@ describe('SessionProjectionCache drop face', () => {
   it('drops the write-behind bookkeeping, so no armed trigger writes the row back', async () => {
     const { ctx, root, cache } = await harness({ config: { writeEveryEvents: 100, writeIntervalMs: 1000 } })
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
-    const id = SessionId('forgotten-live')
+    const id = brandString<SessionId>('forgotten-live')
     const created = whenWritten(ctx, id)
     const session = ctx.sessions.create(id)
     await created
@@ -839,13 +839,13 @@ describe('SessionProjectionCache drop face', () => {
 
     // A clean session (dirty entry kept by markClean, no timer) is dropped too,
     // and a sibling's armed write-behind survives the drop.
-    const cleaned = ctx.sessions.create(SessionId('forgotten-clean'))
+    const cleaned = ctx.sessions.create(brandString<SessionId>('forgotten-clean'))
     await whenWritten(ctx, cleaned.id)
     mark(cleaned, ['done']) // the entry exists with its trigger armed
     const cleanedWritten = whenWritten(ctx, cleaned.id)
     endTurn(cleaned) // the mandatory write clears the trigger but keeps the entry
     await cleanedWritten
-    const bystander = ctx.sessions.create(SessionId('bystander'))
+    const bystander = ctx.sessions.create(brandString<SessionId>('bystander'))
     await whenWritten(ctx, bystander.id)
     mark(bystander, ['kept-dirty'])
     await cache.forget(cleaned.id)

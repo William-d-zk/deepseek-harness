@@ -26,6 +26,7 @@ export const DEFAULT_SYSTEM_READONLY_ROOTS: readonly string[] = [
  * writable roots (those are granted read-write separately; binding a path
  * both read-only and read-write would race on mount order).
  * @param policy - the file-effect policy, already carrying the merged readRoots.
+ * @returns the read allow-list in canonical execution-world form; absent system roots are dropped.
  */
 export function confinedReadRoots(policy: SandboxPolicy): readonly string[] {
   const writable = new Set(writableRoots(policy))
@@ -70,6 +71,13 @@ export interface SeatbeltDenyEntry {
   readonly directory: boolean
 }
 
+/**
+ * Derive the Seatbelt deny cover for the granted read roots: every sibling and
+ * parent file outside the grants, recursing into partially covered directories.
+ * @param granted - canonical read grants the profile must keep readable.
+ * @param listDir - directory listing source; defaults to `readdirSync`.
+ * @returns deny paths ordered for the SBPL profile.
+ */
 export function seatbeltDenyPaths(
   granted: readonly string[],
   listDir: (dir: string) => readonly SeatbeltDenyEntry[] = dir => readdirSync(dir, { withFileTypes: true })
@@ -153,6 +161,7 @@ function sbplString(path: string): string {
  * (`@deepseek-ai/dsh-fs-sandbox`) can never drift apart; the helper adds the
  * documented Seatbelt temp areas.
  * @param policy - file-effect policy to express as an SBPL profile.
+ * @param denyPaths - precomputed deny cover for read isolation; computed here when omitted.
  * @returns sandbox-exec arguments before the trailing separator and command argv.
  */
 export function seatbeltProfileArgs(policy: SandboxPolicy, denyPaths?: readonly string[]): string[] {

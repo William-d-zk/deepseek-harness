@@ -247,6 +247,8 @@ function saveFailureDetail(error: AttachmentError, attachments: AttachmentStore,
     case 'IMAGE_TOO_LARGE':
     case 'IMAGES_TOO_LARGE':
       return 'the image cannot be stored within the deployment\'s byte limits; downscale the image and read the smaller copy'
+    case 'FILE_TOO_LARGE':
+      return 'the file exceeds the deployment\'s attachment byte limit; read a smaller file'
     case 'UNSUPPORTED_IMAGE_TYPE':
       return `${mediaType} images are not accepted by this deployment`
     case 'INVALID_IMAGE':

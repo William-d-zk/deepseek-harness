@@ -146,7 +146,7 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
      * (declared by the Factory definition). A directory-picker package
      * registers the same occupant here as in the other two directory-flow
      * holes; while this hole is empty, Factory occurrences offer no
-     * "Add workspace…" entry.
+     * "Choose workspace…" entry.
      */
     'workspace.picker.directoryFlow': { kind: 'single'; scope: 'root'; owner: DirectoryFlowOwnerProps }
     /**
@@ -227,7 +227,7 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
   interface SlotFactoryMap {
     /**
      * The blank-session hero's Workspace picker for another plugin's surface:
-     * a menu of the existing Workspaces plus "Add workspace…", which runs the
+     * a menu of the existing Workspaces plus "Choose workspace…", which runs the
      * `workspace.picker.directoryFlow` occupant, creates a Workspace from the
      * picked path, and reports it through `onPick`. The caller owns the anchor
      * control, its open state, and what a pick means.

@@ -1401,10 +1401,10 @@ describe('registry-global session deletion', () => {
     const workspaceId = result.registry.list()[0]!.id
     expect(result.registry.list()[0]!.sessionIds).toEqual(['kept', 'doomed'])
     // Both registry-global sets must have something to clean.
-    await result.registry.pinSession(SessionId('kept'))
-    await result.registry.archiveSession(SessionId('doomed'))
+    await result.registry.pinSession(brandString<SessionId>('kept'))
+    await result.registry.archiveSession(brandString<SessionId>('doomed'))
 
-    await result.registry.deleteSession(SessionId('doomed'))
+    await result.registry.deleteSession(brandString<SessionId>('doomed'))
 
     expect(result.remove).toHaveBeenCalledWith('doomed')
     expect(result.registry.archivedSessionIds).toEqual([])
@@ -1414,7 +1414,7 @@ describe('registry-global session deletion', () => {
     expect(storedState(result.pool)).toMatchObject({ archivedSessionIds: [], pinnedSessionIds: ['kept'] })
 
     // The last member leaves the account (and the pin set) empty.
-    await result.registry.deleteSession(SessionId('kept'))
+    await result.registry.deleteSession(brandString<SessionId>('kept'))
     expect(result.remove).toHaveBeenNthCalledWith(2, 'kept')
     expect(result.registry.pinnedSessionIds).toEqual([])
     expect(result.registry.list()[0]!.sessionIds).toEqual([])
@@ -1425,7 +1425,7 @@ describe('registry-global session deletion', () => {
     const result = await harness({ liveSessions: [header('live-only', undefined, 50)] })
     const listings = result.list.mock.calls.length
 
-    await result.registry.deleteSession(SessionId('live-only'))
+    await result.registry.deleteSession(brandString<SessionId>('live-only'))
 
     expect(result.remove).toHaveBeenCalledWith('live-only')
     // The live store answered the existence check, so no persistence listing ran.
@@ -1435,14 +1435,14 @@ describe('registry-global session deletion', () => {
   it('refuses a session the activity waterfall reports active and stops it when asked', async () => {
     const dir = await makeDir('delete-active')
     const result = await harness({ sessions: [header('busy', dir, 100)] })
-    await result.registry.archiveSession(SessionId('busy'))
+    await result.registry.archiveSession(brandString<SessionId>('busy'))
     const asked: SessionId[] = []
     result.ctx.on('workspace/session-activity', async ({ sessionId }, next) => {
       asked.push(sessionId)
       return [{ kind: 'probe' }, ...(await next())]
     })
 
-    await expect(result.registry.deleteSession(SessionId('busy'))).rejects.toMatchObject({
+    await expect(result.registry.deleteSession(brandString<SessionId>('busy'))).rejects.toMatchObject({
       name: 'WorkspaceActiveSessionError',
       sessionId: 'busy',
       message: expect.stringContaining("cannot delete session 'busy'") as string,
@@ -1454,7 +1454,7 @@ describe('registry-global session deletion', () => {
 
     const stops: string[] = []
     result.ctx.on('workspace/session-stop', ({ sessionId }) => { stops.push(String(sessionId)) })
-    await result.registry.deleteSession(SessionId('busy'), { stopActivity: true })
+    await result.registry.deleteSession(brandString<SessionId>('busy'), { stopActivity: true })
 
     // The caller already chose to stop what runs, so the question is not asked
     // again, and the stop reached the providers.
@@ -1472,7 +1472,7 @@ describe('registry-global session deletion', () => {
     result.remove.mockImplementation(async () => { order.push('log'); return true })
     result.forget.mockImplementation(async () => { order.push('cache') })
 
-    await result.registry.deleteSession(SessionId('doomed'))
+    await result.registry.deleteSession(brandString<SessionId>('doomed'))
 
     // The cached row goes AFTER the stored log: with the log gone, nothing the
     // still-live Session could do writes the row back.
@@ -1480,7 +1480,7 @@ describe('registry-global session deletion', () => {
     expect(result.forget).toHaveBeenCalledWith('doomed')
 
     // A refusal still asks persistence for nothing and drops no row.
-    await expect(result.registry.deleteSession(SessionId('ghost')))
+    await expect(result.registry.deleteSession(brandString<SessionId>('ghost')))
       .rejects.toThrow(/cannot delete session 'ghost'/)
     expect(result.forget).toHaveBeenCalledTimes(1)
 
@@ -1488,7 +1488,7 @@ describe('registry-global session deletion', () => {
     // undeleted session: the deletion resolves and reports the residue.
     const warn = vi.spyOn(result.ctx.logger, 'warn').mockImplementation(() => {})
     result.forget.mockRejectedValueOnce(new Error('cache medium down'))
-    await expect(result.registry.deleteSession(SessionId('doomed'))).resolves.toBeUndefined()
+    await expect(result.registry.deleteSession(brandString<SessionId>('doomed'))).resolves.toBeUndefined()
     expect(warn).toHaveBeenCalledWith(expect.stringContaining(
       "cached projection row for deleted session 'doomed' failed",
     ))
@@ -1499,13 +1499,13 @@ describe('registry-global session deletion', () => {
     const dir = await makeDir('delete-unknown')
     const result = await harness({ sessions: [header('known', dir, 100)] })
 
-    await expect(result.registry.deleteSession(SessionId('ghost')))
+    await expect(result.registry.deleteSession(brandString<SessionId>('ghost')))
       .rejects.toThrow(/cannot delete session 'ghost'/)
     expect(result.remove).not.toHaveBeenCalled()
     expect(result.registry.list()[0]!.sessionIds).toEqual(['known'])
 
     result.remove.mockRejectedValueOnce(new Error('removal backend down'))
-    await expect(result.registry.deleteSession(SessionId('known'))).rejects.toThrow(/removal backend down/)
+    await expect(result.registry.deleteSession(brandString<SessionId>('known'))).rejects.toThrow(/removal backend down/)
   })
 })
 

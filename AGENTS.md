@@ -2,9 +2,9 @@
 
 DeepSeek Harness is an all-plugin Cordis agent harness. Read [docs/architecture.md](docs/architecture.md) before changing `packages/`; follow [docs/AGENTS.md](docs/AGENTS.md) for documentation.
 
-## Interaction (Alioth fork)
+## Alioth interaction
 
-Conversation with the user runs in Chinese, plain and direct: 与本仓库的所有对话交互一律使用中文说人话——先给结论，再给具体证据（文件、符号、命令输出、数值），不用敬语、客套或营销腔。Everything else authored here stays English — code, identifiers, comments, JSDoc, commit messages, docs, Agent Notes, and PR text, including this file; Chinese applies to conversation only.
+与本仓库所有对话一律中文直说——先结论后证据（文件、符号、输出、数值），不用客套或营销腔；其余产出一律英文——代码、注释、JSDoc、提交、文档、Agent Notes、PR 文本全含。
 
 ## Pre-stable APIs and released Session data
 
@@ -186,7 +186,7 @@ Docs accompany every code change: update affected README and JSDoc contracts tog
 
 ## Editing these instructions
 
-Instruction files carry the `AGENTS.md` name at root, `packages/`, and `vendor/`. Keep each rule self-contained while linking high-level docs. Condense when clarity survives; raise a `verify-doc-budgets` ceiling when the required content genuinely needs more space.
+Instruction files carry the `AGENTS.md` name at root, `packages/`, and `vendor/`. Keep each rule self-contained while linking high-level docs; raise a `verify-doc-budgets` ceiling when required content needs more space.
 
 ## Vendoring policy
 

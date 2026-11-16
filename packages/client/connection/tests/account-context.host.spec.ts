@@ -62,7 +62,7 @@ describe('account context scope', () => {
 describe('HostConnectionService account resolver registration', () => {
   function service(): HostConnectionService {
     const ctx = new Context()
-    return new HostConnectionService(ctx, ['127.0.0.1'], undefined as never)
+    return new HostConnectionService(ctx, ['127.0.0.1'])
   }
 
   it('resolves null before any registration', async () => {

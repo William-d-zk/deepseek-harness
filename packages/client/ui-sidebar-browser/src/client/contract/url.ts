@@ -35,8 +35,8 @@ export function parseBrowserAddress(input: string, applicationOrigin?: string): 
     if (applicationOrigin !== undefined && applicationOrigin !== 'null') {
       try {
         if (url.origin === new URL(applicationOrigin).origin) return { ok: false, reason: 'application-origin' }
-      } catch {
-        // An unavailable application origin cannot grant access to a target.
+      } catch (_malformedOrigin) {
+        // A malformed application origin cannot grant access to a target; the error is the signal.
       }
     }
     return { ok: true, target: { kind: url.protocol === 'https:' ? 'https' : 'http', url: url.href, title: url.hostname } }

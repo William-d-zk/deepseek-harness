@@ -52,9 +52,6 @@
   "packages/client/ui-schedule/src/client/recent-time-zones.ts": {
     "cf101add035f69891416d7350e9a824c2de6c0d1b7a253de6a73da923023b073": 1
   },
-  "packages/client/ui-sidebar-browser/src/client/browser/url.ts": {
-    "cf101add035f69891416d7350e9a824c2de6c0d1b7a253de6a73da923023b073": 1
-  },
   "packages/client/ui-sidebar-right/src/client/tab-inventory.ts": {
     "ee22b9dbd07fc0b76f0464bf59386efb6925dab82c4539a2772b909b944ee33c": 1
   },
