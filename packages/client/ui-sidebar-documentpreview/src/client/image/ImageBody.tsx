@@ -5,12 +5,12 @@ import { DraggableImage } from '@deepseek-ai/dsh-client-ui-primitives'
 import { bindImagePan } from './pan.ts'
 import type { PropsLocale, PropsStore } from '@deepseek-ai/dsh-client-ui-slots'
 import { pathPartsOf } from '@deepseek-ai/dsh-util-workspace-path'
-import type { DocumentPreviewProps } from '../contract/document.ts'
+import type { DocumentPreviewProps } from '../document/contract.ts'
 import { LoadingIndicator } from '../LoadingIndicator.tsx'
 import { hostFileOf } from '../rpc.ts'
-import { ZoomViewport, zoomSurfaceClass } from '../contract/zoom/ZoomViewport.tsx'
-import { DEFAULT_ZOOM, type ZoomInjected, type ZoomStore } from '../contract/zoom/store.ts'
-import type { ZoomLabels, ZoomPreference } from '../contract/zoom/types.ts'
+import { ZoomViewport, zoomSurfaceClass } from '../zoom/ZoomViewport.tsx'
+import { DEFAULT_ZOOM, type ZoomInjected, type ZoomStore } from '../zoom/store.ts'
+import type { ZoomLabels, ZoomPreference } from '../zoom/types.ts'
 import type {} from './locales.ts'
 import css from './ImageBody.module.css'
 
@@ -138,7 +138,7 @@ function LoadedImage({
   readonly scrollportRef: ImageBodyProps['scrollportRef']
   readonly t: ImageBodyProps['t']
 }): ReactNode {
-  const releasePan = useRef<(() => void) | undefined>(undefined)
+  const releasePan = useRef<() => void>()
   const attachImage = useCallback((image: HTMLImageElement | null): void => {
     releasePan.current?.()
     releasePan.current = image === null ? undefined : bindImagePan(image)

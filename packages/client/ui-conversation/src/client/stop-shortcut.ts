@@ -61,7 +61,7 @@ export function installStopShortcut(
     const changed = (): void => {
       if (sessions.binding(sessionId) !== binding || currentTurn() !== turn) reset()
     }
-    const disposers = [turnSource.subscribe(changed), binding.session.subscribe(changed), uiSession.sessionStatus.subscribe(changed)]
+    const disposers = [turnSource.subscribe(changed), binding.session.subscribe(changed), uiSession.pendingInteractions.subscribe(changed)]
     unwatch = () => { for (const dispose of disposers) dispose() }
   })
   return () => { off(); reset() }

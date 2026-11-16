@@ -48,7 +48,6 @@ import type {
 } from './types.ts'
 import {
   RemoteStreamMuxServer,
-  rejectRemoteStreamUpgrade,
 } from './stream-server.ts'
 import {
   REMOTE_EVENT_STREAM_ENDPOINT,
@@ -264,39 +263,18 @@ export class TypertGatewayService extends Service implements TypertGateway {
             compression: resolved.websocketCompression === 'deflate',
           },
         )
-        const releases = new Set<Promise<void>>()
         webCtx.effect(function* () {
           yield async () => {
             await mux.close()
-            await Promise.all(releases)
           }
           const route: WebUpgradeRoute = {
             path: REMOTE_STREAM_MUX_PATH,
-            handler: (req, socket, head) => {
-              const admission = webCtx.connection.admitConnection(req)
-              if ('rejection' in admission) {
-                rejectRemoteStreamUpgrade(socket, admission.rejection)
-                return
-              }
-              const release = (): void => {
-                // release removes the API Peer synchronously, before awaiting
-                // scope cleanup or any logical-stream iterator's return.
-                const done = admission.release().catch((error: unknown) => {
-                  console.error('[api-gateway] Peer release failed:', error)
-                })
-                releases.add(done)
-                void done.then(() => { releases.delete(done) })
-              }
-              const closed = (): void => {
-                socket.removeListener('error', release)
-                release()
-              }
-              socket.on('error', release)
-              socket.once('close', closed)
+            auth: 'required',
+            handler: (req, socket, head, peer) => {
               // Host-login account for every stream of this socket (alioth
               // session cookie). Resolution may hit the host's session store,
               // so the upgrade completes asynchronously; a socket lost
-              // mid-resolution has already released through its close handler.
+              // mid-resolution is already released by its close handler.
               void (async () => {
                 let account: string | null = null
                 try {
@@ -307,14 +285,10 @@ export class TypertGatewayService extends Service implements TypertGateway {
                 } catch {
                   account = null
                 }
-                if (socket.destroyed) {
-                  closed()
-                  return
-                }
+                if (socket.destroyed) return
                 try {
-                  mux.handleUpgrade(req, socket, head, admission.peer, account)
+                  mux.handleUpgrade(req, socket, head, peer as PeerScope, account)
                 } catch (error) {
-                  release()
                   socket.destroy()
                   console.error('[api-gateway] Remote stream upgrade failed:', error)
                 }
