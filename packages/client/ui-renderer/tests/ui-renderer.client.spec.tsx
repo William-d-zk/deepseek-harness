@@ -285,21 +285,24 @@ describe('UI renderer plugin', () => {
       useLayoutEffect(() => () => { throw failure }, [])
       return <div />
     })
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
     const renderer = ctx.get('uiRenderer')!
     let unmount!: () => void
     act(() => { unmount = renderer.mount(container()) })
     mounted.push(unmount)
-    const expectedError = (event: ErrorEvent): void => { if (event.error === failure) event.preventDefault() }
+    const expectedError = (event: ErrorEvent): void => {
+      if (event.error === failure) event.preventDefault()
+    }
     window.addEventListener('error', expectedError)
     try {
-      expect(() => { act(() => { unmount() }) }).toThrow('unmount cleanup failed')
+      // React 19 flushes root.unmount()'s layout effects at the act edge: the
+      // cleanup failure surfaces from the act call and reports through window
+      // error, while the style resources still release synchronously.
+      expect(() => { act(() => { unmount() }) }).toThrow('layout cleanup failed')
+      expect(document.head.querySelector('style[data-path="cleanup"]')).toBeNull()
+      expect(subscriptions).toBe(0)
     } finally {
       window.removeEventListener('error', expectedError)
     }
-    expect(error).toHaveBeenCalled()
-    expect(subscriptions).toBe(0)
-    expect(document.head.querySelector('style[data-path="cleanup"]')).toBeNull()
     expect(() => { act(() => { unmount() }) }).not.toThrow()
   })
 

@@ -290,7 +290,7 @@ export class TypertGatewayService extends Service implements TypertGateway {
                   mux.handleUpgrade(req, socket, head, peer as PeerScope, account)
                 } catch (error) {
                   socket.destroy()
-                  console.error('[api-gateway] Remote stream upgrade failed:', error)
+                  webCtx.logger.warn(error)
                 }
               })()
             },

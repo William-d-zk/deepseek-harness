@@ -1134,8 +1134,8 @@ describe('bubblewrap preparation script', () => {
   // rows, so neither carries cache steps.
   const hostedOnly = "vars.DSH_CI_FAILOVER_LINUX != 'selfhosted' || github.event.pull_request.user.login == 'dependabot[bot]'"
   const cachedJobs = new Map<string, string | undefined>([
-    ['ci.yml:node-24-coverage', hostedOnly],
-    ['ci.yml:node-24-consumers', hostedOnly],
+    ['ci.yml:node-26-coverage', hostedOnly],
+    ['ci.yml:node-26-consumers', hostedOnly],
     ['ci.yml:node-compat', hostedOnly],
     ['e2e.yml:e2e', undefined],
   ])
