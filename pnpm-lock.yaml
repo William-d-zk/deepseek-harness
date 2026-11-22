@@ -553,6 +553,9 @@ importers:
       '@dsh-chess/rchess-core':
         specifier: workspace:*
         version: link:../../../WorkSpace/dsh-chess/packages/rchess-core
+      '@dsh-chess/web-account':
+        specifier: workspace:*
+        version: link:../../../WorkSpace/dsh-chess/packages/web-account
       '@dsh-chess/web-devices':
         specifier: workspace:*
         version: link:../../../WorkSpace/dsh-chess/packages/web-devices
@@ -812,6 +815,9 @@ importers:
       '@deepseek-ai/dsh-host-webserver':
         specifier: workspace:*
         version: link:../../../deepseek-harness/packages/host/webserver
+      '@dsh-chess/app-session-bridge':
+        specifier: workspace:*
+        version: link:../app-session-bridge
       '@dsh-chess/rchess-agents':
         specifier: workspace:*
         version: link:../rchess-agents
