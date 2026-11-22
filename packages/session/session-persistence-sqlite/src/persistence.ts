@@ -8,7 +8,7 @@ import pLimit, { type LimitFunction } from 'p-limit'
 import { z } from 'zod'
 import { HarnessError } from '@deepseek-ai/dsh-llm'
 import { SessionPersistence, SessionAlreadyExistsError, SessionPersistenceNotFoundError, materializeCreateHeader } from '@deepseek-ai/dsh-session-persistence'
-import type { SessionAccess, SessionPersistenceCreateOptions, SessionPersistenceOpenOptions,
+import type { SessionAccess, SessionPersistenceCreateOptions, SessionPersistenceDeleteOptions, SessionPersistenceOpenOptions,
   SessionPersistenceStatOptions, SessionPersistenceListOptions, SessionPersistenceSnapshot } from '@deepseek-ai/dsh-session-persistence'
 import { SessionId } from '@deepseek-ai/dsh-session'
 import type { SessionHeader } from '@deepseek-ai/dsh-session'
@@ -203,4 +203,28 @@ export class SqliteSessionPersistence extends SessionPersistence {
   }
 
   async flush(): Promise<void> { await this.sqlite.flush() }
+
+  /**
+   * Durably delete one stored Session across both storages this backend owns:
+   * the legacy JSONL artifact (handles, tracker, session directory) and the
+   * SQLite chain with its routing record. The call is idempotent: an unheld
+   * Session resolves `false` instead of failing.
+   * @param id - the stored Session to delete.
+   * @param options - optional cancellation.
+   * @returns `true` when this backend held the Session — a stored log, an open
+   *   handle, or a created-but-unmaterialized registration.
+   */
+  async delete(id: SessionId, options?: SessionPersistenceDeleteOptions): Promise<boolean> {
+    options?.signal?.throwIfAborted()
+    await this.start()
+    // The legacy backend owns the Session until its migration commits; its
+    // delete settles that side's handles and tracker before any bytes go.
+    const heldLegacy = await this.jsonl.delete(id, options)
+    options?.signal?.throwIfAborted()
+    const heldSqlite = await this.sqlite.delete(id, options?.signal)
+    await rm(this.markerPath(id), { force: true })
+    this.publishedRoutes.delete(id)
+    await this.syncDirectory()
+    return heldLegacy || heldSqlite
+  }
 }

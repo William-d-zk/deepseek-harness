@@ -1005,6 +1005,71 @@ export class SqliteStore {
    */
   reportFailure(id: SessionId, error: unknown): void { this.report(id, error) }
 
+  /**
+   * Durably remove one stored Session: close its handles, drop its segment
+   * chain with its frames, and forget its trace row and in-process
+   * bookkeeping. The call is idempotent: an unheld Session resolves `false`.
+   * @param id - the stored Session to delete.
+   * @param signal - cancellation checked between each await.
+   * @returns `true` when this store held the Session — an open handle, a
+   *   pending creation, or a committed trace row.
+   */
+  async delete(id: SessionId, signal?: AbortSignal): Promise<boolean> {
+    this.check()
+    signal?.throwIfAborted()
+    // Record the process-side holdings before closing handles: a creator's
+    // close clears its own registration, and the answer must survive that.
+    const heldInProcess = this.pendingCreates.has(id) || this.chains.has(id) || this.creating.has(id)
+      || this.writers.has(id) || [...this.handles].some(handle => handle.id === id)
+    for (const handle of [...this.handles]) {
+      if (handle.id !== id) continue
+      await handle.close()
+      signal?.throwIfAborted()
+    }
+    this.pendingCreates.delete(id)
+    this.chains.delete(id)
+    this.creating.delete(id)
+    this.writers.delete(id)
+    const db = await this.database()
+    this.check()
+    signal?.throwIfAborted()
+    let held = heldInProcess
+    this.transaction(db, () => {
+      const row = this.row(db, id)
+      if (row !== undefined) held = true
+      // Walk the predecessor chain from the tail: every stored event frame of
+      // the Session hangs off one of these segments, and each row references
+      // its predecessor, so children go before their parents.
+      const segments: SegmentId[] = []
+      const seen = new Set<SegmentId>()
+      for (let cursor: SegmentId | null = row?.tail_segment_uuid ?? null; cursor !== null && !seen.has(cursor);) {
+        seen.add(cursor)
+        segments.push(cursor)
+        cursor = this.segment(db, cursor).parent_segment_uuid
+      }
+      if (segments.length === 0) return
+      // The append-only and immutable-ancestry triggers guard writers, not
+      // Session removal; dropping and restoring them inside this transaction
+      // keeps every other connection's view unchanged.
+      db.exec('DROP TRIGGER frames_no_delete')
+      db.exec('DROP TRIGGER ancestors_no_delete')
+      const chain = segments.map(() => '?').join(', ')
+      this.statement(db, `DELETE FROM segment_ancestors WHERE segment_uuid IN (${chain}) OR ancestor_uuid IN (${chain})`).run(...segments, ...segments)
+      for (const segment of segments) {
+        this.statement(db, 'DELETE FROM frames WHERE segment_uuid = ?').run(segment)
+      }
+      // The trace row references its tail segment, so it goes before the chain.
+      this.statement(db, 'DELETE FROM traces WHERE trace_uuid = ?').run(id)
+      for (const segment of segments) {
+        this.statement(db, 'DELETE FROM segments WHERE segment_uuid = ?').run(segment)
+      }
+      db.exec(`CREATE TRIGGER frames_no_delete BEFORE DELETE ON frames BEGIN SELECT RAISE(ABORT, 'frames are append-only'); END;
+CREATE TRIGGER ancestors_no_delete BEFORE DELETE ON segment_ancestors
+  BEGIN SELECT RAISE(ABORT, 'segment ancestry is immutable'); END;`)
+    })
+    return held
+  }
+
   /** Join all admitted writer operations; commits already use FULL synchronous durability. */
   async flush(): Promise<void> {
     this.check()

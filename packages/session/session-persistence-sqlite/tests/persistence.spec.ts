@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { DatabaseSync } from 'node:sqlite'
 import { readdir } from 'node:fs/promises'
 import { join } from 'node:path'
+import { encodeSegment, projectDir } from '../src/paths.ts'
 import { meta, oneTurnLog, runPersistenceContract } from '../../session-persistence/tests/contract.ts'
 import { persistenceFixture } from './fixtures/persistence.ts'
 import { storedEvents } from './fixtures/store.ts'
@@ -52,6 +53,26 @@ describe('SQLite persistence plugin', () => {
     } finally {
       db.close()
     }
+  })
+
+  it('delete also removes a not-yet-migrated JSONL artifact', async () => {
+    const fixture = await persistenceFixture()
+    const legacy = await fixture.mount('jsonl')
+    const header = meta('legacy-delete', '/workspace')
+    const writer = await legacy.persistence.create(header)
+    await writer.append(oneTurnLog())
+    await writer.close()
+    await legacy.context.fiber.dispose()
+    expect(await readdir(projectDir(fixture.root, '/workspace'))).toContain(encodeSegment(header.id))
+
+    const { persistence } = await fixture.mount('sqlite')
+    // The routing database holds nothing yet: the stored log is still legacy JSONL.
+    await expect(persistence.stat(header.id)).resolves.toBeDefined()
+    await expect(persistence.delete(header.id)).resolves.toBe(true)
+    await expect(persistence.stat(header.id)).resolves.toBeUndefined()
+    // The JSONL session directory is the whole legacy footprint.
+    expect(await readdir(projectDir(fixture.root, '/workspace'))).toEqual([])
+    await expect(persistence.delete(header.id)).resolves.toBe(false)
   })
 
   it('keeps the default JSONL provider independent of SQLite storage', async () => {
