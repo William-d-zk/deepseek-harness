@@ -10,7 +10,12 @@
   -webkit-app-region: no-drag;
 }
 
-/* Native guest input must not consume a docking gesture's window events. */
+/* css-selector-gate: native guest input must not consume a docking gesture's
+   window events, and the gesture marks its arbitrary start element
+   (data-dockkit-pointer, set by ui-dockkit's followPointer) rather than a
+   stable ancestor of this guest, so the document-wide :has() is the only
+   declarative statement of "a docking drag is live"; the guest webview sits
+   outside that element's subtree and cannot be keyed relative to it. */
 :global(html:has([data-dockkit-pointer])) .webview {
   pointer-events: none;
 }
