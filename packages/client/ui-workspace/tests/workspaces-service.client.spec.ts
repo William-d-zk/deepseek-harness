@@ -1192,11 +1192,11 @@ describe('UiWorkspaceService', () => {
       workspaces: workspaceState([workspace('a', [])]),
       configureSessions: (sessions) => { sessions.create.mockReturnValue(acquired.promise) },
     })
-    expect(b.sessions.retain).not.toHaveBeenCalledWith(sid('stray'), { source: 'mainView' })
+    expect(b.sessions.retain).not.toHaveBeenCalledWith(sid('stray'), { source: 'mainView', facets: { conversation: true } })
     expect(b.sessions.create).toHaveBeenCalledExactlyOnceWith({ workspaceId: wid('a') })
     acquired.resolve(sid('created-a'))
     await vi.waitFor(() => {
-      expect(b.sessions.retain).toHaveBeenCalledExactlyOnceWith(sid('created-a'), { source: 'mainView' })
+      expect(b.sessions.retain).toHaveBeenCalledExactlyOnceWith(sid('created-a'), { source: 'mainView', facets: { conversation: true } })
     })
   })
 

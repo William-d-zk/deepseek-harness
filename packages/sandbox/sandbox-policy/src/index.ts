@@ -270,10 +270,12 @@ export class SandboxPolicyService extends Service {
       : resolveAdditionalWritableRoots([...(this.additionalWritableRoots ?? []), ...registrations.values()])
     // The agentless fallback is never walked: no session owns it, so the
     // configured root stands as-is. A session's root climbs to the boundary
-    // its deployment named (workspaceAncestorLevels).
-    const workspaceRoot = session?.header.cwd === undefined
-      ? this.workspaceRoot
-      : ancestorOf(this.sessionWorkspaceRoot(session), this.workspaceAncestorLevels)
+    // its deployment named (workspaceAncestorLevels); a session with no
+    // directory of its own stands on the configured root without climbing.
+    const resolved = session === undefined ? this.workspaceRoot : this.sessionWorkspaceRoot(session)
+    const workspaceRoot = resolved === this.workspaceRoot
+      ? resolved
+      : ancestorOf(resolved, this.workspaceAncestorLevels)
     return {
       mode: request.mode ?? (session === undefined ? undefined : this.overrideOf(session)) ?? this.defaultMode,
       workspaceRoot,

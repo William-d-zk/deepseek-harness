@@ -170,7 +170,9 @@ describe('SessionPanel', () => {
     expect(next.createProbeRef).not.toHaveBeenCalled()
     expect(attached).toHaveBeenCalledTimes(1)
     view.unmount()
-    expect(attached.mock.calls.at(-1)).toEqual([null])
+    // React 19.2.8 detaches with trailing undefined placeholders; only the
+    // null element matters for the detach contract.
+    expect(attached.mock.calls.at(-1)?.[0]).toBeNull()
   })
 
   it('renders again only when its dock probe flips', () => {
