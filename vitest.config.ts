@@ -226,6 +226,13 @@ export default defineConfig({
     // worker, so `import.meta.dirname` names this repo everywhere; the default
     // bundling instead virtualizes the module and its derived paths drift.
     configLoader: 'runner',
+    // The assembled-client suites dynamically import the connection client
+    // (@vite-ignore), which Vitest otherwise externalizes to a native Node
+    // import; under parallel load that native leg resolves the generated
+    // Remote virtual module from the wrong loader and fails. Inlining keeps
+    // the whole chain inside the module runner, where the source-remote
+    // plugin answers the resolution deterministically.
+    server: { deps: { inline: [/@deepseek-ai\/dsh-client-remote-connection/, /@deepseek-ai\/dsh-typert-protocol/] } },
     // Single source for every lane-wide option: an inline project extends this
     // config, and Vite's mergeConfig CONCATENATES arrays instead of replacing
     // them, so any value written both here and in a project applies twice. The
