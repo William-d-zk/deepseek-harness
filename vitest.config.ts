@@ -215,16 +215,17 @@ const testingAliases = { ...claudeCodeTestingAliases, ...generatedRemoteAliases 
 const testPlugins = () => [
   pathsPlugin(),
   standardDecoratorPlugin(),
-  // The bundled config executes as a virtual module in every Vitest worker,
-  // where `import.meta.dirname` degrades to `/`; the shared cwd is the one
-  // repo root both the main and the worker plugin instances agree on.
-  sourceRemotePlugin(process.cwd(), '@deepseek-ai/dsh-client-remote-connection'),
+  sourceRemotePlugin(import.meta.dirname, '@deepseek-ai/dsh-client-remote-connection'),
 ]
 
 export default defineConfig({
   plugins: testPlugins(),
   resolve: { alias: testingAliases },
   test: {
+    // The runner config loader executes this file as the real module in every
+    // worker, so `import.meta.dirname` names this repo everywhere; the default
+    // bundling instead virtualizes the module and its derived paths drift.
+    configLoader: 'runner',
     // Single source for every lane-wide option: an inline project extends this
     // config, and Vite's mergeConfig CONCATENATES arrays instead of replacing
     // them, so any value written both here and in a project applies twice. The
