@@ -215,7 +215,10 @@ const testingAliases = { ...claudeCodeTestingAliases, ...generatedRemoteAliases 
 const testPlugins = () => [
   pathsPlugin(),
   standardDecoratorPlugin(),
-  sourceRemotePlugin(import.meta.dirname, '@deepseek-ai/dsh-client-remote-connection'),
+  // The bundled config executes as a virtual module in every Vitest worker,
+  // where `import.meta.dirname` degrades to `/`; the shared cwd is the one
+  // repo root both the main and the worker plugin instances agree on.
+  sourceRemotePlugin(process.cwd(), '@deepseek-ai/dsh-client-remote-connection'),
 ]
 
 export default defineConfig({

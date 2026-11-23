@@ -826,6 +826,18 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'a new Peer distinct from every other Peer.',
       },
       {
+        signature: 'registerAccountResolver(resolver: ConnectionAccountResolver): () => void',
+        description: 'Register the host-login account resolver (opt-in). The resolver maps one request\'s headers (cookie jar) to the signed-in account string, or null. Host plugins (directory pickers, session consumers) read the account of the dispatch/stream currently being processed through `currentConnectionAccount()`.',
+        parameters: [{ name: 'resolver', description: 'header-to-account resolver; replaces any prior one.' }],
+        returns: 'a disposer clearing the resolver.',
+      },
+      {
+        signature: 'resolveAccount(headers: ConnectionAccountHeaders): Promise<string | null>',
+        description: 'Resolve the signed-in account for one request (boundary use).',
+        parameters: [{ name: 'headers', description: 'request headers (cookie jar).' }],
+        returns: 'the resolver\'s account claim, or null when anonymous/unregistered.',
+      },
+      {
         signature: 'readonly authentication: ConnectionAuthentication',
         description: 'Credential verifier sub-service; consumers inject `connection.authentication`.',
         parameters: [],
@@ -2806,6 +2818,73 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     ],
   },
   {
+    key: 'pageFeedback',
+    summary: 'The store surface mounted on `ctx.pageFeedback`: annotation lifecycle, append-only audit chain, long-poll watch, and resolve evidence.',
+    description: 'The store surface mounted on `ctx.pageFeedback`: annotation lifecycle, append-only audit chain, long-poll watch, and resolve evidence.',
+    methods: [
+      {
+        signature: 'health(): { ok: boolean; annotations: number; pending: number }',
+        description: 'Report store liveness and the current annotation counts.',
+        parameters: [],
+        returns: '`ok: true` while the store answers, `annotations` for every stored row, and `pending` for the rows still open (`pending` or `acknowledged`).',
+      },
+      {
+        signature: 'ensureSession(origin: string, url: string): FeedbackSession',
+        description: 'Return the viewer session for one page, creating it on first use.',
+        parameters: [{ name: 'origin', description: 'origin the page\'s annotations are pinned to.' }, { name: 'url', description: 'page URL inside that origin.' }],
+        returns: 'the stored session for this `(origin, url)` pair, or a new one whose `createdAt` is now.',
+      },
+      {
+        signature: 'addAnnotation(input: AddAnnotationInput, source?: AuditSource): Annotation',
+        description: 'Record a new annotation as `pending` and wake every pending watcher.',
+        parameters: [{ name: 'input', description: 'comment plus page and element locators; a blank comment is rejected, and a non-empty `sessionId` joins that stored session instead of resolving one from the input origin and URL.' }, { name: 'source', description: 'audit attribution tier; the overlay posts as `browser`.' }],
+        returns: 'the stored annotation with its `created` audit row appended.',
+      },
+      {
+        signature: 'pending(): Annotation[]',
+        description: 'List the open annotations, newest first.',
+        parameters: [],
+        returns: 'every `pending` or `acknowledged` annotation, ordered by creation time descending.',
+      },
+      {
+        signature: 'get(id: string): Annotation | null',
+        description: 'Read one annotation.',
+        parameters: [{ name: 'id', description: 'annotation id.' }],
+        returns: 'the stored annotation, or `null` when no row carries the id.',
+      },
+      {
+        signature: 'setStatus( id: string, status: AnnotationStatus | undefined, reply: string | undefined, source?: AuditSource, ): Annotation',
+        description: 'Apply a status, a reply, or both, appending one audit row per change.',
+        parameters: [{ name: 'id', description: 'annotation id; an unknown id is an error.' }, { name: 'status', description: 'desired status; `undefined` keeps the current one, an illegal transition is an error, and the current status records no event.' }, { name: 'reply', description: 'reply text; `undefined` keeps the stored reply.' }, { name: 'source', description: 'audit attribution tier; model consumers post as `model`.' }],
+        returns: 'the annotation after the write.',
+      },
+      {
+        signature: 'history(id: string): AnnotationEvent[]',
+        description: 'Read one annotation\'s audit chain.',
+        parameters: [{ name: 'id', description: 'annotation id.' }],
+        returns: 'every audit row for the annotation in insertion order, which is causal order even for same-millisecond writes.',
+      },
+      {
+        signature: 'watch(timeoutMs: number): Promise<Annotation[]>',
+        description: 'Wait for the next new annotation, or for the timeout.',
+        parameters: [{ name: 'timeoutMs', description: 'upper bound in milliseconds, clamped to `[0, 60000]`.' }],
+        returns: 'the open annotations at wake time: the batch that includes the added annotation, or the current batch once the timeout elapses.',
+      },
+      {
+        signature: 'prune(olderThanMs: number): number',
+        description: 'Drop terminal annotations older than a cutoff.',
+        parameters: [{ name: 'olderThanMs', description: 'age in milliseconds; annotations whose last update is at or before `now - olderThanMs` are deleted with their audit rows.' }],
+        returns: 'the number of deleted annotations.',
+      },
+      {
+        signature: 'writeVerification(id: string, evidence: VerificationEvidence, source?: AuditSource): AnnotationEvent[]',
+        description: 'Replace the stored verification evidence for one annotation.',
+        parameters: [{ name: 'id', description: 'annotation id; an unknown id is an error.' }, { name: 'evidence', description: 'current snapshot; the previous payload stays in the audit chain.' }, { name: 'source', description: 'audit attribution tier; model consumers post as `model`.' }],
+        returns: 'the annotation\'s full audit chain after the write.',
+      },
+    ],
+  },
+  {
     key: 'permissionPresets',
     summary: 'Owns the deployment\'s configured permission presets, the fixed Auto integration hook, and their write path.',
     description: 'Owns the deployment\'s configured permission presets, the fixed Auto integration hook, and their write path. Requires a confining `ctx.shell` executor and `ctx.approval`; unmatched knob values are reported as CUSTOM_PRESET, not an error.',
@@ -3163,6 +3242,25 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         throws: ['Error when `kind` already has a policy.'],
       },
       {
+        signature: 'registerAccountPolicy(policy: RemoteAccountPolicy): () => void',
+        description: 'Register the deployment\'s account-scope policy in the caller\'s fiber. Every connected browser is an owner Peer, so the non-owner policy machinery never constrains one; hosts with their own login scope those callers through this policy instead, keyed by the dispatch\'s resolved account.',
+        parameters: [{ name: 'policy', description: 'Session and Workspace questions answered per account.' }],
+        returns: 'disposer removing the policy.',
+        throws: ['Error when a policy is already registered.'],
+      },
+      {
+        signature: 'admitsSession(sessionId: string, hints?: RemoteSessionHints): boolean',
+        description: 'Whether the dispatch\'s account may see and operate one Session. True for dispatches without a login account (headless, single-user) and for deployments without a registered policy; otherwise the policy answers, and a policy failure denies (fail-closed). Synchronous by contract: a guard that awaits could reorder the microtasks a Remote answer\'s own scheduling depends on.',
+        parameters: [{ name: 'sessionId', description: 'the Session the call reads or operates.' }, { name: 'hints', description: 'registry-derived ownership hints (a workspace path), when the caller can supply them; the policy uses them to admit Sessions its own records do not carry.' }],
+        returns: 'false only when a logged-in dispatch\'s policy refuses it.',
+      },
+      {
+        signature: 'admitsWorkspacePath(path: string): boolean',
+        description: 'Whether the dispatch\'s account may register a Workspace over one directory, with the same headless, unscoped, synchronous, and fail-closed semantics as admitsSession.',
+        parameters: [{ name: 'path', description: 'fully qualified Workspace directory.' }],
+        returns: 'false only when a logged-in dispatch\'s policy refuses it.',
+      },
+      {
         signature: 'invalidate(principal?: Principal): void',
         description: 'Report that the bindings or condition answers for `principal` may have changed. Business packages call this on every grant, revocation, mode change, and expiry; open snapshots re-push, and the next failure of each policy is logged again.',
         parameters: [{ name: 'principal', description: 'affected principal; omitted for every principal.' }],
@@ -3267,6 +3365,16 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
       {
         signature: 'readonly additionalWritableRoots: readonly string[] | undefined',
         description: 'The frozen extra writable directories shared by every resolved policy, or `undefined` for none.',
+        parameters: [],
+      },
+      {
+        signature: 'readonly workspaceAncestorLevels: number',
+        description: 'Levels to walk up from a session cwd to its workspace root (0 = the cwd).',
+        parameters: [],
+      },
+      {
+        signature: 'readonly readOnlyRoots: readonly string[] | undefined',
+        description: 'Extra read-only roots; a non-empty list switches resolved policies into read isolation.',
         parameters: [],
       },
       {
@@ -3528,7 +3636,7 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'a complete opening snapshot followed by gap-free durable event frames and optional cursorless assistant-stream frames.',
       },
       {
-        signature: '@Remote(\'projections\') projections(request: SessionProjectionsRequest, signal: AbortSignal): Promise<SessionProjectionsValue>',
+        signature: '@Remote(\'projections\') async projections(request: SessionProjectionsRequest, signal: AbortSignal): Promise<SessionProjectionsValue>',
         description: 'Read exact projections, returning cached hints only when migration is required.',
         parameters: [{ name: 'request', description: 'Session whose current values are required.' }, { name: 'signal', description: 'cancellation for the Session read.' }],
         returns: 'a sequenced baseline, cached hints when migration is deferred, or null when absent.',
@@ -3623,6 +3731,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         parameters: [{ name: 'options', description: 'optional cancellation.' }],
         returns: 'one snapshot per stored session.',
       },
+      {
+        signature: 'abstract delete(id: SessionId, options?: SessionPersistenceDeleteOptions): Promise<boolean>',
+        description: 'Durably delete one stored session and every record this backend keeps for it, so no later `stat`, `list`, or `open` observes it.\n\nA backend MUST first settle this process\'s own state for the id: open handles for it are closed before the bytes go (a write handle\'s close drains its routed buffer durably and gives up the id\'s live event route, so an event committed after the removal cannot recreate the artifact), and a created-but-unmaterialized registration is erased without ever reaching the medium. Callers that hold a handle for the id must treat it as closed: the session it addressed no longer exists.',
+        parameters: [{ name: 'id', description: 'the stored session to delete.' }, { name: 'options', description: 'optional cancellation.' }],
+        returns: '`true` when this backend held the session — a durable artifact, an open handle, or a created-but-unmaterialized registration — and `false` when it held none. The call is idempotent: a repeat, or a lost race with another remover, resolves `false` instead of failing.',
+      },
     ],
   },
   {
@@ -3653,6 +3767,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         description: 'Durably checkpoint one live session NOW (all mandatory points call this; tests and carriers may too). The registry cut is snapshotted at this boundary (states are live references), then the session\'s record is replaced on the domain\'s write chain. NOT fail-soft — callers on the fail-soft paths contain it.',
         parameters: [{ name: 'session', description: 'the live session to checkpoint.' }],
         returns: 'resolution after durability and event emission.',
+      },
+      {
+        signature: 'async forget(id: SessionId): Promise<void>',
+        description: 'Drop one session\'s stored record and its write-behind bookkeeping, so a session deleted on the Host leaves no cache document behind and no armed trigger writes one back. The removal runs on the domain write chain like every other mutation here — durability first, then memory — and the bookkeeping is dropped synchronously before it, so a pending interval trigger cannot queue a replacement write while the removal is in flight. An id this cache does not hold is a no-op, and other sessions\' rows are untouched. NOT fail-soft — a caller whose own work already concluded contains the rejection.',
+        parameters: [{ name: 'id', description: 'the session whose cached record is dropped.' }],
+        returns: 'resolution after the domain applied the removal durably.',
       },
       {
         signature: 'coldSnapshot( meta: SessionHeader, inheritedEventCount: SessionLogOffset, events: readonly SessionEvent[], ): ProjectionSnapshot',
@@ -5290,7 +5410,7 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     description: 'Host service backing the generated `ctx.remote.workspace` namespace.',
     methods: [
       {
-        signature: '@Remote(\'create\') create(request: WorkspaceCreateRequest): Promise<WorkspaceCreateValue>',
+        signature: '@Remote(\'create\') async create(request: WorkspaceCreateRequest): Promise<WorkspaceCreateValue>',
         description: 'Create or idempotently resolve one Workspace over an existing directory.',
         parameters: [{ name: 'request', description: 'directory path to register.' }],
         returns: 'the Workspace and whether this call created it.',
@@ -5302,56 +5422,62 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'the durable Workspace, or undefined when first-use initialization is ineligible; creates no Session or message.',
       },
       {
-        signature: '@Remote(\'rename\') rename(request: WorkspaceRenameRequest): Promise<WorkspaceValue>',
+        signature: '@Remote(\'rename\') async rename(request: WorkspaceRenameRequest): Promise<WorkspaceValue>',
         description: 'Rename one Workspace to a unique non-blank title.',
         parameters: [{ name: 'request', description: 'Workspace identity and proposed title.' }],
         returns: 'the updated Workspace projection.',
       },
       {
-        signature: '@Remote(\'delete\') delete(request: WorkspaceDeleteRequest): Promise<WorkspaceDeleteValue>',
+        signature: '@Remote(\'delete\') async delete(request: WorkspaceDeleteRequest): Promise<WorkspaceDeleteValue>',
         description: 'Remove one Workspace registration while retaining files and Sessions.',
         parameters: [{ name: 'request', description: 'Workspace identity to remove.' }],
         returns: 'deletion confirmation.',
       },
       {
-        signature: '@Remote(\'insertBefore\') insertBefore(request: WorkspaceInsertBeforeRequest): Promise<WorkspaceOrderValue>',
+        signature: '@Remote(\'insertBefore\') async insertBefore(request: WorkspaceInsertBeforeRequest): Promise<WorkspaceOrderValue>',
         description: 'Move one Workspace within the registry display order.',
         parameters: [{ name: 'request', description: 'moved Workspace and optional anchor.' }],
         returns: 'the complete resulting Workspace order.',
       },
       {
-        signature: '@Remote(\'insertSessionBefore\') insertSessionBefore(request: WorkspaceInsertSessionBeforeRequest): Promise<WorkspaceValue>',
+        signature: '@Remote(\'insertSessionBefore\') async insertSessionBefore(request: WorkspaceInsertSessionBeforeRequest): Promise<WorkspaceValue>',
         description: 'Move one accounted Session within a Workspace.',
         parameters: [{ name: 'request', description: 'Workspace, Session, and optional anchor identities.' }],
         returns: 'the updated Workspace projection.',
       },
       {
-        signature: '@Remote(\'archiveSession\') archiveSession(request: WorkspaceArchiveSessionRequest): Promise<WorkspaceArchiveValue>',
+        signature: '@Remote(\'archiveSession\') async archiveSession(request: WorkspaceArchiveSessionRequest): Promise<WorkspaceArchiveValue>',
         description: 'Hide one known Session from Workspace grouping surfaces.',
         parameters: [{ name: 'request', description: 'Session identity to archive.' }],
         returns: 'the complete resulting archive set.',
       },
       {
-        signature: '@Remote(\'unarchiveSession\') unarchiveSession(request: WorkspaceUnarchiveSessionRequest): Promise<WorkspaceArchiveValue>',
+        signature: '@Remote(\'unarchiveSession\') async unarchiveSession(request: WorkspaceUnarchiveSessionRequest): Promise<WorkspaceArchiveValue>',
         description: 'Restore one archived Session to Workspace grouping surfaces.',
         parameters: [{ name: 'request', description: 'Session identity to unarchive.' }],
         returns: 'the complete resulting archive set.',
       },
       {
-        signature: '@Remote(\'pinSession\') pinSession(request: WorkspacePinSessionRequest): Promise<WorkspacePinValue>',
+        signature: '@Remote(\'deleteSession\') async deleteSession(request: WorkspaceDeleteSessionRequest): Promise<WorkspaceDeleteSessionValue>',
+        description: 'Permanently delete one known Session\'s workspace accounting and durable records.',
+        parameters: [{ name: 'request', description: 'Session identity to delete.' }],
+        returns: 'deletion confirmation.',
+      },
+      {
+        signature: '@Remote(\'pinSession\') async pinSession(request: WorkspacePinSessionRequest): Promise<WorkspacePinValue>',
         description: 'Surface one known unarchived Session ahead of unpinned Sessions.',
         parameters: [{ name: 'request', description: 'Session identity to pin.' }],
         returns: 'the complete resulting pin set, most recently pinned first.',
       },
       {
-        signature: '@Remote(\'unpinSession\') unpinSession(request: WorkspaceUnpinSessionRequest): Promise<WorkspacePinValue>',
+        signature: '@Remote(\'unpinSession\') async unpinSession(request: WorkspaceUnpinSessionRequest): Promise<WorkspacePinValue>',
         description: 'Remove one Session\'s pin without changing its saved Session order.',
         parameters: [{ name: 'request', description: 'Session identity to unpin.' }],
         returns: 'the complete resulting pin set, most recently pinned first.',
       },
       {
         signature: '@Remote({ mode: \'stream\' }) async *follow(signal: AbortSignal): AsyncIterable<WorkspaceFollowFrame>',
-        description: 'Stream a complete Workspace baseline followed by ordered increments. A non-owner receives only the Workspaces and Sessions `allows()` admits. When a delivered Workspace is no longer admitted at its next change or the next order change, the stream sends a `replace` frame with the complete filtered state instead of a `remove`, because a Client never resurrects a removed Workspace; a `remove` frame reports a deletion and reaches only a Client that received that Workspace.',
+        description: 'Stream a complete Workspace baseline followed by ordered increments. A non-owner receives only the Workspaces and Sessions `allows()` admits; a logged-in owner receives only the Workspaces whose directory and Sessions the account policy admits. When a delivered Workspace is no longer admitted at its next change or the next order change, the stream sends a `replace` frame with the complete filtered state instead of a `remove`, because a Client never resurrects a removed Workspace; a `remove` frame reports a deletion and reaches only a Client that received that Workspace.',
         parameters: [{ name: 'signal', description: 'generation cancellation.' }],
         returns: 'baseline followed by ordered Workspace increments.',
       },
@@ -5454,6 +5580,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         description: 'Archive one session durably. The session must exist (live or in session persistence); its workspace accounting — or lack of one — is irrelevant. Without `stopActivity` the session must also be inactive: the `workspace/session-activity` waterfall is asked once, and any reported activity rejects with WorkspaceActiveSessionError before anything is written. With `stopActivity` the archive is written without an activity check, and the `workspace/session-stop` providers are then asked to stop the session\'s work: the durable archive set is what a provider\'s `agent/pre-step` gate reads, so every wake the stops induce is already blocked. Archiving drops the session\'s pin in the same durable write (pinning and archival are mutually exclusive). An already archived id resolves without writing, asking, or stopping.',
         parameters: [{ name: 'sessionId', description: 'The session to archive.' }, { name: 'options', description: 'Whether running work is stopped instead of refusing.' }],
         returns: 'resolution after durability, any stop requests, and follow-up admission.',
+      },
+      {
+        signature: 'deleteSession(sessionId: SessionId, options: DeleteSessionOptions = {}): Promise<void>',
+        description: 'Permanently delete one session: its workspace accounting and its durable records. Unlike archiveSession, nothing about the session survives — it leaves every workspace\'s `sessionIds`, the archive set, and the pin set, the persistence backend removes the stored log, and the projection cache drops its derived row, so no bucket, no restart, and no stale cache document shows it again.\n\nThe session must exist (live or in session persistence); without `stopActivity` it must also be inactive, asked exactly as archiving asks: one `workspace/session-activity` waterfall, and any reported activity rejects with WorkspaceActiveSessionError before anything is written. With `stopActivity` the deletion skips the activity check, so the `workspace/session-stop` providers are asked to stop the session\'s work before its records are removed.',
+        parameters: [{ name: 'sessionId', description: 'The session to delete.' }, { name: 'options', description: 'Whether running work is stopped instead of refusing.' }],
+        returns: 'resolution after durability and, with `stopActivity`, after every stop request was issued.',
       },
       {
         signature: 'unarchiveSession(sessionId: SessionId): Promise<void>',
@@ -6306,9 +6438,9 @@ export const EVENT_API: readonly EventApiEntry[] = [
     name: 'workspace/session-stop',
     mode: 'parallel',
     signature: '\'workspace/session-stop\'(request: SessionActivityRequest): Promise<void> | void',
-    summary: 'Stop a session\'s running work because the caller archived it with `stopActivity`; the archive set is durable when this dispatches.',
-    description: 'Stop a session\'s running work because the caller archived it with `stopActivity`; the archive set is durable when this dispatches. Each provider stops its own families — cancelling a turn, its subagent descendants, owned jobs, or active schedules — through the same cancel paths the user\'s own stop actions use, so the session log ends every open turn regularly and a later unarchive can continue the conversation. Listeners issue their stop requests without waiting for running work to settle; a listener may await its own durability barrier. A rejection is logged by the registry and does not undo the archive.',
-    parameters: [{ name: 'request', description: 'the session being archived.' }],
+    summary: 'Stop a session\'s running work because the caller archived it with `stopActivity`, or deleted it with the same option; the archive set or the removal is durable when this dispatches.',
+    description: 'Stop a session\'s running work because the caller archived it with `stopActivity`, or deleted it with the same option; the archive set or the removal is durable when this dispatches. Each provider stops its own families — cancelling a turn, its subagent descendants, owned jobs, or active schedules — through the same cancel paths the user\'s own stop actions use, so the session log ends every open turn regularly and a later unarchive can continue the conversation. Listeners issue their stop requests without waiting for running work to settle; a listener may await its own durability barrier. A rejection is logged by the registry and does not undo the archive or the deletion.',
+    parameters: [{ name: 'request', description: 'the session being archived or deleted.' }],
   },
   {
     name: 'workspace/session-unarchiving',
@@ -6427,6 +6559,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface AdapterRegistrationHandle {\n    (): void;\n    replace(providers: string[]): void;\n}',
   },
   {
+    name: 'AddAnnotationInput',
+    declaration: 'export interface AddAnnotationInput {\n    sessionId?: string;\n    origin: string;\n    url: string;\n    comment: string;\n    element?: string;\n    elementPath?: string;\n    cssClasses?: string;\n    pathMatchCount?: number;\n    pathMatchesTarget?: boolean;\n    stableSelector?: string;\n    columnHeader?: string;\n    rowKey?: string;\n    reactKeyPath?: string[];\n    scroll?: {\n        x: number;\n        y: number;\n    };\n    viewport?: {\n        width: number;\n        height: number;\n    };\n}',
+  },
+  {
     name: 'AddShareSessionsRequest',
     declaration: 'export interface AddShareSessionsRequest {\n    readonly shareId: string;\n    readonly sessionIds: readonly string[];\n}',
   },
@@ -6513,6 +6649,18 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'AnalyticsPreset',
     declaration: 'export type AnalyticsPreset = \'creator\' | \'ptc\' | \'minimal\' | \'standard\';',
+  },
+  {
+    name: 'AnnotationEvent',
+    declaration: 'export interface AnnotationEvent {\n    id: string;\n    annotationId: string;\n    kind: AnnotationEventKind;\n    from: string | null;\n    to: string | null;\n    source: AuditSource;\n    at: number;\n}',
+  },
+  {
+    name: 'AnnotationEventKind',
+    declaration: 'export type AnnotationEventKind = \'created\' | \'status_changed\' | \'reply_written\' | \'verification_written\';',
+  },
+  {
+    name: 'AnnotationStatus',
+    declaration: 'export type AnnotationStatus = (typeof ANNOTATION_STATUSES)[number];',
   },
   {
     name: 'AnonymousTranslationProvider',
@@ -6645,6 +6793,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'AttachmentId',
     declaration: 'export type AttachmentId = Branded<\'AttachmentId\'>;',
+  },
+  {
+    name: 'AuditSource',
+    declaration: 'export type AuditSource = \'browser\' | \'cli\' | \'model\';',
   },
   {
     name: 'AuthenticationProvider',
@@ -6993,6 +7145,14 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'ConfinedSandboxMode',
     declaration: 'export type ConfinedSandboxMode = Exclude<SandboxMode, \'danger-full-access\'>;',
+  },
+  {
+    name: 'ConnectionAccountHeaders',
+    declaration: 'export interface ConnectionAccountHeaders {\n    readonly cookie?: string | undefined;\n    readonly host?: string | undefined;\n}',
+  },
+  {
+    name: 'ConnectionAccountResolver',
+    declaration: 'export type ConnectionAccountResolver = (headers: ConnectionAccountHeaders) => string | null | Promise<string | null>;',
   },
   {
     name: 'ConnectionAuthentication',
@@ -7367,6 +7527,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type DeepSeekLlmApiJson = null | boolean | number | string | DeepSeekLlmApiJson[] | {\n    [key: string]: DeepSeekLlmApiJson;\n};',
   },
   {
+    name: 'DeleteSessionOptions',
+    declaration: 'export interface DeleteSessionOptions {\n    readonly stopActivity?: boolean;\n}',
+  },
+  {
     name: 'DeliveryRetentionBounds',
     declaration: 'export interface DeliveryRetentionBounds {\n    readonly days: number;\n    readonly records: number;\n}',
   },
@@ -7388,7 +7552,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'DirectoryListing',
-    declaration: 'export interface DirectoryListing {\n    path: string;\n    home: string;\n    crumbs: DirectoryEntry[];\n    entries: DirectoryEntry[];\n    truncated: boolean;\n}',
+    declaration: 'export interface DirectoryListing {\n    path: string;\n    home: string;\n    crumbs: DirectoryEntry[];\n    entries: DirectoryEntry[];\n    truncated: boolean;\n    lockedRoot?: {\n        readonly path: string;\n        readonly note: string;\n    };\n}',
   },
   {
     name: 'DirectoryPickerBrowseCapability',
@@ -7521,6 +7685,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'FeedbackCategory',
     declaration: 'export type FeedbackCategory = \'task-result\' | \'instruction-following\' | \'product-interaction\' | \'service-stability\' | \'resource-cost\' | \'security-privacy-permission\' | \'other\';',
+  },
+  {
+    name: 'FeedbackSession',
+    declaration: 'export interface FeedbackSession {\n    id: string;\n    origin: string;\n    url: string;\n    createdAt: number;\n}',
   },
   {
     name: 'FiberState',
@@ -9439,6 +9607,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface RemoteAccessRole<K extends RemoteAccessResourceKind> {\n    readonly name: string;\n    readonly resource: K;\n    readonly actions: readonly RemoteAccessAction[];\n}',
   },
   {
+    name: 'RemoteAccountPolicy',
+    declaration: 'export interface RemoteAccountPolicy {\n    readonly sessionAccessible: (account: string, sessionId: string, hints?: RemoteSessionHints) => boolean;\n    readonly workspaceAdmissible: (account: string, path: string) => boolean;\n}',
+  },
+  {
     name: 'RemoteConnectionStatus',
     declaration: 'export interface RemoteConnectionStatus {\n    readonly url: string;\n    readonly availability: \'available\' | RemoteConnectionUnavailable;\n    readonly loginUrlAllowed: boolean;\n    readonly ticket: RemoteLoginState;\n    readonly pollIntervalMs: number;\n}',
   },
@@ -9477,6 +9649,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'RemoteLoginTicket',
     declaration: 'export interface RemoteLoginTicket {\n    readonly id: RemoteLoginId;\n    readonly url: string;\n    readonly lifetimeMs: number;\n}',
+  },
+  {
+    name: 'RemoteSessionHints',
+    declaration: 'export interface RemoteSessionHints {\n    readonly workspacePath?: string;\n}',
   },
   {
     name: 'RemoteStream',
@@ -9596,7 +9772,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'SandboxExecutionPolicy',
-    declaration: 'export interface SandboxExecutionPolicy {\n    mode: SandboxMode;\n    workspaceRoot: string;\n    additionalWritableRoots?: readonly string[];\n    sessionId?: SessionId;\n}',
+    declaration: 'export interface SandboxExecutionPolicy {\n    mode: SandboxMode;\n    workspaceRoot: string;\n    additionalWritableRoots?: readonly string[];\n    readRoots?: readonly string[];\n    sessionId?: SessionId;\n}',
   },
   {
     name: 'SandboxMode',
@@ -10133,6 +10309,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'SessionPersistenceCreateOptions',
     declaration: 'export interface SessionPersistenceCreateOptions {\n    readonly signal?: AbortSignal;\n    readonly inheritedEventCount?: SessionLogOffset;\n    readonly parentSource?: {\n        readonly sessionId: SessionId;\n        readonly endSeq: SessionLogOffset;\n        readonly events: readonly SessionEvent[];\n    };\n}',
+  },
+  {
+    name: 'SessionPersistenceDeleteOptions',
+    declaration: 'export interface SessionPersistenceDeleteOptions {\n    readonly signal?: AbortSignal;\n}',
   },
   {
     name: 'SessionPersistenceListOptions',
@@ -11575,6 +11755,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface UserMessage extends MessageBase {\n    readonly role: \'user\';\n}',
   },
   {
+    name: 'VerificationEvidence',
+    declaration: 'export interface VerificationEvidence {\n    mode: \'capture\' | \'prototype\';\n    evidenceDir: string;\n    files: string[];\n    exitCode: number;\n    element?: {\n        found: boolean;\n        rect: {\n            x: number;\n            y: number;\n            width: number;\n            height: number;\n        } | null;\n        screenshot: string | null;\n        error?: string;\n        matches?: number;\n        matchedBy?: string;\n        boundaryBroken?: boolean;\n    };\n    anomalies: string[];\n}',
+  },
+  {
     name: 'VerifiedWebhookDelivery',
     declaration: 'export interface VerifiedWebhookDelivery<K extends string = string> {\n    readonly kind: K;\n    readonly source: WebhookSourceId;\n    readonly deliveryId: WebhookDeliveryId;\n    readonly event: WebhookEventOf<K>;\n    readonly receivedAt: number;\n}',
   },
@@ -11849,6 +12033,14 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'WorkspaceDeleteRequest',
     declaration: 'export interface WorkspaceDeleteRequest {\n    readonly workspaceId: WorkspaceId;\n}',
+  },
+  {
+    name: 'WorkspaceDeleteSessionRequest',
+    declaration: 'export interface WorkspaceDeleteSessionRequest {\n    readonly sessionId: SessionId;\n    readonly stopActivity?: boolean;\n}',
+  },
+  {
+    name: 'WorkspaceDeleteSessionValue',
+    declaration: 'export interface WorkspaceDeleteSessionValue {\n    readonly deleted: true;\n}',
   },
   {
     name: 'WorkspaceDeleteValue',
