@@ -10,7 +10,7 @@
 import { useState } from 'react'
 import {
   Button, IconTrashOutlineRegular, MenuItemButton, Modal, Tooltip,
-} from '@deepseek-ai/dsh-client-ui-primitives'
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type {
   DeleteSessionInjected, SessionDeleteConfirmProps, SessionDeleteConfirmRequest,
   SessionMenuItemProps, SessionRowActionProps,

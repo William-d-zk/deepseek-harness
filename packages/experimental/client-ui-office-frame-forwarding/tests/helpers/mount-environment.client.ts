@@ -32,9 +32,11 @@ export function mountEnvironment() {
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(bounds)
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function(this: HTMLElement) { return bounds.call(this).width })
   vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(function(this: HTMLElement) { return bounds.call(this).height })
-  const drawImage = vi.fn(), putImageData = vi.fn()
+  // Each canvas mock is typed as a bare callback: vitest 5 cannot name the type of an untyped vi.fn() in a declaration.
+  const drawImage = vi.fn<(...args: never[]) => void>(), putImageData = vi.fn<(...args: never[]) => void>()
   const drawing: Partial<CanvasRenderingContext2D> = { drawImage, putImageData, fillStyle: '#fff',
-    clearRect: vi.fn(), fillRect: vi.fn(), createImageData: (size: number | ImageData, suppliedHeight?: number) => {
+    clearRect: vi.fn<(...args: never[]) => void>(), fillRect: vi.fn<(...args: never[]) => void>(),
+    createImageData: (size: number | ImageData, suppliedHeight?: number) => {
       const width = typeof size === 'number' ? size : size.width
       const height = typeof size === 'number' ? suppliedHeight : size.height
       if (height === undefined) throw new Error('ImageData height is required')
@@ -42,8 +44,9 @@ export function mountEnvironment() {
     },
     getImageData: () => ({ width: 1, height: 1, colorSpace: 'srgb', data: new Uint8ClampedArray([255, 255, 255, 255]) }) }
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(() => drawing as CanvasRenderingContext2D)
-  const writer = { abort: vi.fn(async () => {}), write: vi.fn(async () => {}), close: vi.fn(async () => {}), releaseLock: vi.fn() }
-  vi.stubGlobal('MediaStreamTrackGenerator', class { writable = { getWriter: () => writer }; stop = vi.fn() })
+  const writer = { abort: vi.fn(async () => {}), write: vi.fn(async () => {}), close: vi.fn(async () => {}),
+    releaseLock: vi.fn<() => void>() }
+  vi.stubGlobal('MediaStreamTrackGenerator', class { writable = { getWriter: () => writer }; stop = vi.fn<() => void>() })
   vi.stubGlobal('MediaStream', function MediaStream() {})
   vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue()
   vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
