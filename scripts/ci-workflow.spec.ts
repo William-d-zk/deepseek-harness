@@ -2168,8 +2168,8 @@ describe('Git hooks', () => {
     if (!isRecord(preCommit) || !Array.isArray(preCommit.jobs)) throw new TypeError('lefthook must define pre-commit jobs')
     expect(preCommit.jobs).toContainEqual({ name: 'whitespace (staged)', run: 'git diff --cached --check' })
 
-    const { steps } = workflowJob(loadWorkflow('.github/workflows/ci.yml'), 'node-24')
-    if (!Array.isArray(steps)) throw new TypeError('node-24 must define steps')
+    const { steps } = workflowJob(loadWorkflow('.github/workflows/ci.yml'), 'node-26')
+    if (!Array.isArray(steps)) throw new TypeError('node-26 must define steps')
     const names = steps.map((step: unknown) => isRecord(step) ? step.name ?? step.uses : undefined)
     const whitespace = names.indexOf('Check whitespace in the pull request\'s changes')
     expect(steps[whitespace]).toEqual({
