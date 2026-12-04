@@ -79,6 +79,9 @@ git push fork-ssh Alioth                                    # pre-push 钩子会
 timeout 25 git ls-remote fork refs/heads/Alioth             # 内网镜像只读但会自 GitHub 拉取，约 10 分钟内跟上
 ```
 
+fork 策略（工具链钉版、推送时机等）由所有者决定：演练完成后按本节顺序直接推，无需逐次确认（2026-12-04 所有者定调）。
+```
+
 残余失败判据（2026-12-04 基线，dsh 0.2.3-alpha.3 合并后复核；2026-11-23 alpha.2、2026-11-17 rc.3、2026-10-28 alpha.2 基线的各条继续成立，含 `plugin-manager` GitHub SSH 用例、并行超时抖动类、`generation.spec.ts` zstd 帧、`forge-github` execa 超时击杀、`plugin-market` repository-cache ENOTEMPTY）。0.2.3-alpha.3 新增四条：
 
 - **vitest 5 × `test.each` 快照键**：fork 锁 vitest 5.0.5、上游 vitest 4，`$key` 字符串插值形态不同（vitest 5 的 `formatTitle` 对字符串写死不带引号，无配置可恢复）。上游提交的 `.snap` 键带引号（如 `'docx': a new range…`），本机运行判 obsolete 后补写无引号键（`docx: a new range…`），且**每次全量 `env -u CI pnpm run test` 都会重写**——收尾提交前 `git checkout --` 还原这类运行产物。
