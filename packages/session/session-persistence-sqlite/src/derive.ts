@@ -231,6 +231,19 @@ export class DerivedTables {
   }
 
   /**
+   * Remove the derived rows of Segments a Session removal deletes, inside the caller's write transaction.
+   * A table this build does not maintain keeps its rows, as it does under a rebuild.
+   * @param db - open database inside the removal's transaction.
+   * @param segments - Segment ids whose rows go; an empty list writes nothing.
+   */
+  remove(db: DatabaseSync, segments: readonly number[]): void {
+    if (segments.length === 0) return
+    // Inline because the table name comes from the derivation, like the insert above.
+    const marks = segments.map(() => '?').join(', ')
+    for (const { name } of this.derivations) db.prepare(`DELETE FROM ${name} WHERE segment_id IN (${marks})`).run(...segments)
+  }
+
+  /**
    * Derive one bounded run of stored events for the tables that are behind,
    * inside the caller's write transaction. A stored event that cannot be decoded
    * is reported and passed over.

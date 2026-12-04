@@ -112,6 +112,8 @@ const segmentRow = z.union([
   z.object({ ...segmentFields, parent_id: z.number().int(), base_seq: z.number().int().nonnegative() }),
 ])
 type Metadata = z.infer<typeof metadata>
+/** One Segment id read for membership alone: a child of another Segment. */
+const segmentChild = z.object({ segment_id: z.number().int() })
 type Segment = z.infer<typeof segmentRow>
 
 /**
@@ -1445,13 +1447,13 @@ export class SqliteStore {
   reportFailure(id: SessionId, error: unknown): void { this.report(id, error) }
 
   /**
-   * Durably remove one stored Session: close its handles, drop its segment
-   * chain with its frames, and forget its trace row and in-process
-   * bookkeeping. The call is idempotent: an unheld Session resolves `false`.
+   * Durably remove one stored Session: close its handles, then under its write lease delete its row with the
+   * Segments of its history that no other history continues, their events, path rows and derived rows, and
+   * finally its cold archive. The call is idempotent: an unheld Session resolves `false`.
    * @param id - the stored Session to delete.
-   * @param signal - cancellation checked between each await.
-   * @returns `true` when this store held the Session — an open handle, a
-   *   pending creation, or a committed trace row.
+   * @param signal - cancellation checked before the transaction; a removal that committed runs to its end.
+   * @returns `true` when this store held the Session — an open handle, a pending creation, or a committed row.
+   * @throws {SessionAlreadyOwnedError} when another process holds the Session's write lease.
    */
   async delete(id: SessionId, signal?: AbortSignal): Promise<boolean> {
     this.check()
@@ -1469,44 +1471,70 @@ export class SqliteStore {
     this.chains.delete(id)
     this.creating.delete(id)
     this.writers.delete(id)
+    // A warm that outlived its readers keeps restoring the archive until it is stopped.
+    const warming = this.warming.get(id)
+    if (warming !== undefined) {
+      this.warming.delete(id)
+      warming.abort.abort(new HarnessError('The Session is being deleted', 'SESSION_STORAGE_CLOSED'))
+      try { await warming.promise } catch (_error: unknown) { /* A stopped warm rejects; its readers were closed above. */ }
+    }
     const db = await this.database()
     this.check()
+    // Another remover may have taken the Session while this process waited for its database.
+    const stored = this.row(db, id)
+    if (stored === undefined) return heldInProcess
     signal?.throwIfAborted()
-    let held = heldInProcess
-    this.transaction(db, () => {
-      const row = this.row(db, id)
-      if (row !== undefined) held = true
-      // Walk the predecessor chain from the tail: every stored event frame of
-      // the Session hangs off one of these segments, and each row references
-      // its predecessor, so children go before their parents.
-      const segments: SegmentId[] = []
-      const seen = new Set<SegmentId>()
-      for (let cursor: SegmentId | null = row?.tail_segment_uuid ?? null; cursor !== null && !seen.has(cursor);) {
-        seen.add(cursor)
-        segments.push(cursor)
-        cursor = this.segment(db, cursor).parent_segment_uuid
+    const lease = await this.acquireWriteLease(this.parseHeader(id, stored.header), false)
+    let erased: { readonly held: boolean; readonly archive: string | undefined }
+    try {
+      this.check()
+      signal?.throwIfAborted()
+      erased = await this.commit(db, () => this.erase(db, id))
+    } finally { await lease.release() }
+    // The locator is gone, so nothing reads the archive again. A removal that fails is reported, as every archive removal is.
+    if (erased.archive !== undefined) await this.removeArchive(erased.archive)
+    return heldInProcess || erased.held
+  }
+
+  /**
+   * Delete one committed Session inside the caller's transaction.
+   *
+   * A Segment of its history goes only when nothing else needs it: no other Session's history runs through it,
+   * and no Segment outside this history continues it, whether another Session lists that Segment or not. Walking
+   * from the head towards the root ends at the first such Segment, and every Segment beyond it is kept through it.
+   * @param db - open database inside the transaction.
+   * @param id - Session to delete.
+   * @returns whether the row was found, with the cold archive to remove once the transaction has committed.
+   */
+  private erase(db: DatabaseSync, id: SessionId): { held: boolean; archive: string | undefined } {
+    // Reread under the lease: another remover may have deleted the Session while the lease was acquired.
+    const row = this.row(db, id)
+    if (row === undefined) return { held: false, archive: undefined }
+    const archive = this.coldRow(db, id)?.archive
+    const doomed = new Set<number>()
+    for (let cursor: number | null = row.head_segment_id; cursor !== null;) {
+      // A shared Segment ends the run: every Segment beyond it is reached through it.
+      if (this.statement(db, 'store/path-shared').get(cursor, id) !== undefined) break
+      const children = this.statement(db, 'store/segment-children').all(cursor)
+      if (children.some(child => !doomed.has(segmentChild.parse(child).segment_id))) break
+      doomed.add(cursor)
+      cursor = this.segment(db, cursor).parent_id
+    }
+    // The append-only guards stop writers, not Session removal; lifting them inside this transaction keeps every
+    // other connection's view unchanged.
+    db.exec(this.sql.text('store/drop-delete-guards'))
+    try {
+      this.statement(db, 'store/delete-session').run(id)
+      // Children before parents: each row still references the Segment above it.
+      for (const segment of doomed) {
+        this.statement(db, 'store/delete-cold').run(segment)
+        this.statement(db, 'store/delete-events').run(segment)
+        this.statement(db, 'store/delete-paths').run(segment)
       }
-      if (segments.length === 0) return
-      // The append-only and immutable-ancestry triggers guard writers, not
-      // Session removal; dropping and restoring them inside this transaction
-      // keeps every other connection's view unchanged.
-      db.exec('DROP TRIGGER frames_no_delete')
-      db.exec('DROP TRIGGER ancestors_no_delete')
-      const chain = segments.map(() => '?').join(', ')
-      this.statement(db, `DELETE FROM segment_ancestors WHERE segment_uuid IN (${chain}) OR ancestor_uuid IN (${chain})`).run(...segments, ...segments)
-      for (const segment of segments) {
-        this.statement(db, 'DELETE FROM frames WHERE segment_uuid = ?').run(segment)
-      }
-      // The trace row references its tail segment, so it goes before the chain.
-      this.statement(db, 'DELETE FROM traces WHERE trace_uuid = ?').run(id)
-      for (const segment of segments) {
-        this.statement(db, 'DELETE FROM segments WHERE segment_uuid = ?').run(segment)
-      }
-      db.exec(`CREATE TRIGGER frames_no_delete BEFORE DELETE ON frames BEGIN SELECT RAISE(ABORT, 'frames are append-only'); END;
-CREATE TRIGGER ancestors_no_delete BEFORE DELETE ON segment_ancestors
-  BEGIN SELECT RAISE(ABORT, 'segment ancestry is immutable'); END;`)
-    })
-    return held
+      this.derived.remove(db, [...doomed])
+      for (const segment of doomed) this.statement(db, 'store/delete-segment').run(segment)
+    } finally { db.exec(this.sql.text('store/restore-delete-guards')) }
+    return { held: true, archive }
   }
 
   /** Join all admitted writer operations; commits already use FULL synchronous durability. */
