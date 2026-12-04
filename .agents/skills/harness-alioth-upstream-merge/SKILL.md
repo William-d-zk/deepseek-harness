@@ -27,7 +27,7 @@ cd /tmp/wt-merge && git merge --no-commit --no-ff upstream/master
 # 自引用符号链接替换、tsx 全挂；修复＝git rm --cached 全部链接 + commit --amend
 # + 删链接 + corepack pnpm install 重装）。
 ```
-冲突取舍：门禁脚本/基线取**含实现**的一侧；测试文件取语义更优的一侧。双语配对哈希侧车（`docs/*.i18n.yaml`）两侧都会变：按合并后实际内容用 `node_modules/.bin/tsx scripts/verify-translation-pairing.ts --write <pair>.md` 重录。pre-commit 的 translation pairing 钩子校验 staged 字节，`--write` 之后必须重新 `git add` 再 commit，否则首次 commit 被拦。落回主 checkout 用 `git merge --ff-only <sha>`（先 `git restore --staged --worktree -- <同名脏文件>`，否则 ff 被拒）。
+冲突取舍：门禁脚本/基线取**含实现**的一侧；测试文件取语义更优的一侧。上游新带的 `.snap` 取上游侧提交；本机 vitest 5 会把 `test.each` 的键改写成无引号形态（见 §4），运行产物不提交。双语配对哈希侧车（`docs/*.i18n.yaml`）两侧都会变：按合并后实际内容用 `node_modules/.bin/tsx scripts/verify-translation-pairing.ts --write <pair>.md` 重录。pre-commit 的 translation pairing 钩子校验 staged 字节，`--write` 之后必须重新 `git add` 再 commit，否则首次 commit 被拦。落回主 checkout 用 `git merge --ff-only <sha>`（先 `git restore --staged --worktree -- <同名脏文件>`，否则 ff 被拒）。
 
 ## 2. 合并后门禁债务（按序，全部用 tsx 直跑）
 
@@ -39,6 +39,13 @@ $N scripts/check-workspace-constraints.ts    # ① fork 本地包版本必须等
 $N scripts/verify-no-unknown-casts.ts        # ② 报 remove retired baseline entries → 用 --prune 重生成（合并解析会退役断言）
 $N scripts/rescope-vendor.ts --check         # ③ 报 residue → 该文件把 vendored 包名当成产品数据写在字符串字面量里 → 往 GENERIC_SKIPS 加 { file, upstream: [...] }
 $N scripts/verify-package-dependencies.ts    # ④
+```
+
+⑤ 每次合并后重算生成文档（fork 源码行号偏移会让上游侧的 catalog 全部过期；2026-12-04 四处同时过期）：
+
+```sh
+env -u CI pnpm run gen-persistence-catalog && env -u CI pnpm run gen-client-catalog \
+  && env -u CI pnpm run gen-config-catalog && env -u CI pnpm run gen-doc-graphs
 ```
 
 注意：上游 master **自身**的 `rescope-vendor:check` 就是红的（2026-09-24：`packages/extensions/ui-cordis/src/client/CordisPreparingRow.tsx`），所以第 ③ 步在上游新增 ui-cordis 卡片行后几乎必然要补条目。
@@ -72,6 +79,15 @@ git push fork-ssh Alioth                                    # pre-push 钩子会
 timeout 25 git ls-remote fork refs/heads/Alioth             # 内网镜像只读但会自 GitHub 拉取，约 10 分钟内跟上
 ```
 
-残余失败判据（2026-11-23 基线，dsh 0.2.3-alpha.2 合并后复核；2026-11-17 rc.3 基线与 2026-10-28 alpha.2 基线的 `plugin-manager` GitHub SSH 用例、并行超时抖动类、`generation.spec.ts` zstd 帧、`forge-github` execa 超时击杀、`plugin-market` repository-cache ENOTEMPTY 各条继续成立）。0.2.3-alpha.2 新增一条：`experimental/client-ui-forge/tests/review-page.client.spec.tsx` 的 "quotes a comment from the changes tab" 用例——quote 后的 quoted 评论卡（`copy.added` = "Added to chat" 状态行）在本机 React 19.2.8 下不渲染（`useSyncExternalStore` 的 store 刷新在 React 19 的 act 时序下不达 DOM；已实验 `vi.waitFor` 跨轮等待也不出现，非时机问题），src 与测试同上游逐字节一致、上游 CI React 18 绿，随 fork 环境不修。rc.3 基线的其余条目：`timeline` 三个用例（tools 的固定语言规则、reports 的 "无活动。"、panel 的日期格式）是**本机 zh 系统 locale 决定论**——timeline 语言默认 `ui` 跟随 `Intl.DateTimeFormat().resolvedOptions()`，上游 CI en 环境绿，本机必挂（已隔离复现，非合并回归）；`liveshare/tests/owner-credential-horizon.host.spec.ts` 两个用例（WS 注册握手 404 → share 不上线 → horizon 停在 expired）与 `liveshare/tests/shareable-catalog.spec.ts` 两个用例（`require.resolve.paths` 的搜索链不含 `node_modules/.pnpm/node_modules`，`packageRoot` 返回 undefined）均为 Node 26 × vite-node 注入 `require` parent 的行为差异，上游 CI Node 24 全绿、liveshare 代码与上游逐字节一致，不修；`remote-access/tests/account-policy.host.spec.ts`、`ui-sidebar-documentpreview/tests/excel-convert.client.spec.ts`、`ui-shortcuts/tests/editor.client.spec.tsx`（0.2.3-alpha.2 起并入）在全量并行下偶发、单独复跑全过。
+残余失败判据（2026-12-04 基线，dsh 0.2.3-alpha.3 合并后复核；2026-11-23 alpha.2、2026-11-17 rc.3、2026-10-28 alpha.2 基线的各条继续成立，含 `plugin-manager` GitHub SSH 用例、并行超时抖动类、`generation.spec.ts` zstd 帧、`forge-github` execa 超时击杀、`plugin-market` repository-cache ENOTEMPTY）。0.2.3-alpha.3 新增四条：
+
+- **vitest 5 × `test.each` 快照键**：fork 锁 vitest 5.0.5、上游 vitest 4，`$key` 字符串插值形态不同（vitest 5 的 `formatTitle` 对字符串写死不带引号，无配置可恢复）。上游提交的 `.snap` 键带引号（如 `'docx': a new range…`），本机运行判 obsolete 后补写无引号键（`docx: a new range…`），且**每次全量 `env -u CI pnpm run test` 都会重写**——收尾提交前 `git checkout --` 还原这类运行产物。
+- **`pnpm run lint` 本分支恒红**：fork 声明 `oxlint ^1.82.0` 浮动解析到 1.89.0，上游钉死 `1.81.0`；tsgolint 类型感知规则（`no-deprecated`、`no-unsafe-*`、`unbound-method`）在 1.89 下对上游合法代码报错。0.2.3-alpha.3 后 17 个错误（16 个为合并前存量，1 个是上游新弃用 `agent-loop` 的 `snapshotEvents`，其 JSDoc 自述"存量调用允许"）。不给上游一致的文件加定点 disable。
+- **`client-bundle-purity.spec.ts` TMPDIR 敏感**："compiles both spellings…" 用例在 TMPDIR 为 `/var/folders` 符号链接路径时必挂（tsdown 把 bundle 模块 id 规范化为 realpath，期望值用 `os.tmpdir()` 原样字符串比对）；`TMPDIR=/private/tmp env -u CI pnpm exec vitest run scripts/client-bundle-purity.spec.ts` 即 63/63 绿。spec、tsdown、rolldown 三者合并前后逐字一致，非合并回归。
+- **vitest 5 × 无类型 `vi.fn()`**：上游测试替身里不带类型参数的 `vi.fn()` 在 vitest 5 下声明发射报 TS2883（vitest 4 可），需给每个补具体回调类型；无法命名时用 `(...args: never[]) => void` 或 `NonNullable<...>`（2026-12-04：office-frame-forwarding 的两个 test helper）。
+
+另两条 0.2.3-alpha.3 经验：判单测失败前先 `build:artifacts`——`document-preview-license-bundle.client.spec.ts` 的 "Unexpected browser dependency" 是包 `lib/` 陈旧产物所致，重建即绿；手工合并 `scripts/ci-workflow.spec.ts` 时上游测试引用 `node-24*` job 名而 fork 的 ci.yml 全部改名 `node-26*`，合并后 `grep -n "node-24" scripts/ci-workflow.spec.ts` 应为空（2026-12-04 修复 Git hooks whitespace 用例两处）。
+
+2026-11-23 基线的存档条目：`experimental/client-ui-forge/tests/review-page.client.spec.tsx` 的 "quotes a comment from the changes tab" 用例——quote 后的 quoted 评论卡（`copy.added` = "Added to chat" 状态行）在本机 React 19.2.8 下不渲染（`useSyncExternalStore` 的 store 刷新在 React 19 的 act 时序下不达 DOM；已实验 `vi.waitFor` 跨轮等待也不出现，非时机问题），src 与测试同上游逐字节一致、上游 CI React 18 绿，随 fork 环境不修。rc.3 基线的其余条目：`timeline` 三个用例（tools 的固定语言规则、reports 的 "无活动。"、panel 的日期格式）是**本机 zh 系统 locale 决定论**——timeline 语言默认 `ui` 跟随 `Intl.DateTimeFormat().resolvedOptions()`，上游 CI en 环境绿，本机必挂（已隔离复现，非合并回归）；`liveshare/tests/owner-credential-horizon.host.spec.ts` 两个用例（WS 注册握手 404 → share 不上线 → horizon 停在 expired）与 `liveshare/tests/shareable-catalog.spec.ts` 两个用例（`require.resolve.paths` 的搜索链不含 `node_modules/.pnpm/node_modules`，`packageRoot` 返回 undefined）均为 Node 26 × vite-node 注入 `require` parent 的行为差异，上游 CI Node 24 全绿、liveshare 代码与上游逐字节一致，不修；`remote-access/tests/account-policy.host.spec.ts`、`ui-sidebar-documentpreview/tests/excel-convert.client.spec.ts`、`ui-shortcuts/tests/editor.client.spec.tsx`（0.2.3-alpha.2 起并入）在全量并行下偶发、单独复跑全过。
 
 下游链接覆盖的补充陷阱：`env -u CI pnpm install --force` 重链后，`node_modules/.vitest-cache`（及 `.vite-temp`）仍缓存指向 `../dsh-alioth` store 的旧模块解析路径，vitest 会继续加载第二个 React（报 "Cannot read properties of null (reading 'useCallback')" 且栈路径在 dsh-alioth 下）——重链后必须连带删除这两个缓存目录再跑测试。
