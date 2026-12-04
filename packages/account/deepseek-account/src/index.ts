@@ -515,6 +515,7 @@ export class DeepSeekAccount extends TypertRemoteService {
     if (previous !== undefined) {
       await previous.done
       // Disposal can close the provider while the previous attempt settles.
+      // oxlint-disable-next-line typescript/no-unnecessary-condition -- concurrent disposal flips it during the await above.
       if (this.closed) throw new PlatformAuthError('protocol')
       if (this.attempt !== previous) return this.getState()
     }

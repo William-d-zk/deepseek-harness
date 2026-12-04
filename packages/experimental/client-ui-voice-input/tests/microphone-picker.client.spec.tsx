@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 /** Page-active capture, selected input routing, and late permissions use real audio ownership. */
+/* oxlint-disable typescript/no-unsafe-member-access -- getUserMedia option rows recorded by the mock are typed as any. */
+
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { bindSnapshotSelector, makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
 import { zh as commonZh } from '@deepseek-ai/dsh-client-locale/src/locales/zh.ts'

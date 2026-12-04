@@ -129,6 +129,7 @@ describe('seatbelt read isolation (readRoots)', () => {
     async () => {
       const { mkdtempSync, writeFileSync, rmSync, mkdirSync } = await import('node:fs')
       const { homedir } = await import('node:os')
+      // oxlint-disable-next-line typescript/unbound-method -- node:path helpers are plain functions and never read this.
       const { join } = await import('node:path')
       const { spawnSync } = await import('node:child_process')
       const base = mkdtempSync(join(homedir(), 'dsh-sbx-live-'))

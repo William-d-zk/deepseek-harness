@@ -59,6 +59,7 @@ describe('SessionController account scope', () => {
       )
     })
     asAccount('u2', () => {
+      // oxlint-disable-next-line typescript/no-deprecated -- the deprecated page entry remains for existing Web callers upstream.
       expect(() => controller.page({
         address: { kind: 'session', sessionId: session.id },
         throughSeq: 0,

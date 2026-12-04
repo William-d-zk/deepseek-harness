@@ -179,6 +179,7 @@ it('joins the same audio closure when cancellation overlaps Client plugin withdr
     const recording = actions.createRecording()
     assert(recording instanceof Recording)
     await recording.start()
+    // oxlint-disable-next-line typescript/no-unsafe-member-access -- the recorded option row is typed as any.
     expect(audio.getUserMedia.mock.calls.at(-1)?.[0].audio).toMatchObject({ deviceId: { exact: 'usb' } })
     cancelled = recording.dispose()
     const originalDispose = recording.dispose.bind(recording), joined = Promise.withResolvers<{ pending: Promise<void> }>()

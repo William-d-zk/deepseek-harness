@@ -605,6 +605,7 @@ describe('SessionProjectionRegistry drive', () => {
     expect(ctx.sessionProjections.cachedSnapshot(session)).toBeUndefined()
     // oxlint-disable-next-line typescript/no-deprecated -- The deprecated key read reports a released key as absent.
     expect(ctx.sessionProjections.stateOf(session, 'test/marks')).toBeUndefined()
+    // oxlint-disable-next-line typescript/no-deprecated -- The deprecated key read reports a released key as absent.
     expect(ctx.sessionProjections.stateOf(session, 'test/count')).toBe(2)
     // No drive, snapshot, or materializing read advanced the released cell.
     const rows = ctx.sessionProjections.checkpoint(session)

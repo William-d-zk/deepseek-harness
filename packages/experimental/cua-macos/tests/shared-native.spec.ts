@@ -223,6 +223,7 @@ describe.skipIf(process.platform === 'win32')('shared native Unix connection', (
       fragment.resolve({ socket, ready })
     } })
     // Kernel buffering can coalesce separate writes; the client must consume the prefix before the suffix is sent.
+    // oxlint-disable-next-line typescript/unbound-method -- saved to restore through Reflect.apply; never invoked unbound.
     const originalConnect = Socket.prototype.connect
     const connect = vi.spyOn(Socket.prototype, 'connect').mockImplementation(function (this: Socket, ...args: unknown[]) {
       if (args[0] === f.socketPath) this.once('data', () => { consumed.resolve() })

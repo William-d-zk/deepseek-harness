@@ -50,6 +50,7 @@ it('flushes final recording bytes, bounds timer overshoot and closes audio resou
   await b.recording.start()
   expect(b.recording.amplitude()).toBe(0.25)
   const result = await b.recording.stop(1)
+  // oxlint-disable-next-line typescript/no-unsafe-argument -- The recorded chunk is typed as any; decode accepts its underlying bytes.
   expect(new TextDecoder().decode(b.decoding.mock.calls[0]![0])).toBe('final audio')
   expect(b.offline).toHaveBeenCalledWith(1, 16000, 16000)
   expect(result).toEqual(encodeWave(new Float32Array([0.5, -0.5])))

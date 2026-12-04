@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+/* oxlint-disable typescript/no-unsafe-assignment, typescript/no-unsafe-call -- Vitest mock.calls rows are typed as any. */
+
 import { afterEach, expect, it, vi } from 'vitest'
 import type { DesktopBrowserReservation } from '../src/types.ts'
 import { electronFixture } from './electron-harness.client.ts'
