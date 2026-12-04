@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { contextMenuHook } from '@deepseek-ai/dsh-client-test-runtime'
+import { contextMenuHook, responsiveHooks, themeHooks } from '@deepseek-ai/dsh-client-test-runtime'
+import { createDocumentPortal } from '@deepseek-ai/dsh-client-ui-renderer/src/client/document-portal.tsx'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { useState } from 'react'
@@ -19,6 +20,10 @@ import { SubagentReadOnlyComposer } from '../src/client/SubagentReadOnlyComposer
 import { createSubagentsSectionStore } from '../src/client/subagents-store.ts'
 import { en, zh } from '../src/client/locales.ts'
 import type { PanelDetailsProps, PanelFoldProps } from '@deepseek-ai/dsh-client-ui-session-panel/client'
+
+/** The renderer's portal into this test document, as a mounted Slot receives it. */
+const Portal = createDocumentPortal(document)
+
 
 afterEach(() => {
   cleanup()
@@ -112,6 +117,7 @@ function props(
     useResource: unused,
     ...allowAllAccess,
     useContextMenu: contextMenuHook(),
+    ...responsiveHooks({ portal: Portal }), ...themeHooks(),
     useProjection: unused,
     useConversation: unused,
     useInput: unused,
@@ -981,12 +987,8 @@ describe('SubagentsSection', () => {
     expect(screen.getByText('约2年3个月')).toBeTruthy()
     expect(screen.getByText('约1年')).toBeTruthy()
 
-    // Advance well past several 1s ticks. The running row's interval keeps
-    // updating its live duration while settled rows stay frozen; asserting a
-    // multi-tick delta avoids depending on exactly which tick the effect's
-    // registration lands on under vitest 5's fake timers.
-    await vi.advanceTimersByTimeAsync(5_000)
-    expect(screen.getByRole('treeitem', { name: /running.*4\.6K tok · 1分15秒/ })).toBeTruthy()
+    await act(async () => { await vi.advanceTimersByTimeAsync(1_000) })
+    expect(screen.getByRole('treeitem', { name: /running.*4\.6K tok · 1分11秒/ })).toBeTruthy()
     expect(screen.getByRole('treeitem', { name: /finished.*已完成.*123 tok · 1小时02分03秒/ })).toBeTruthy()
     expect(screen.getByRole('treeitem', { name: /interrupted.*当前未运行.*123M tok · 6秒/ })).toBeTruthy()
     // Hovering lets the clock run, so the running row's card is read last.

@@ -3,19 +3,19 @@
 // key-set containment, store share matching, inject face completeness — plus
 // the full positive chain. Bodies with @ts-expect-error sites never run.
 import { describe, expect, it } from 'vitest'
-import type { ReactNode } from 'react'
+import type { FC, ReactNode } from 'react'
 import type {
   BoundActions, DefineStore, FactoryComponentPropsOf, FactoryLocalComponentPropsOf,
   PropsRenderFactories, PropsRenderSlots, PropsRuntime, PropsStore, SlotComponent, SlotHookFactory,
-} from '@deepseek-ai/dsh-client-ui-slots'
-import { SlotCore } from '@deepseek-ai/dsh-client-ui-slots'
+} from '@deepseek-ai/dsh-client-ui-slots/client'
+import { SlotCore } from '@deepseek-ai/dsh-client-ui-slots/client'
 
 // Only package-unique SlotMap keys are merged here. The standard-kit
 // interfaces (SessionStandardProps/GlobalStandardProps) are NOT re-merged:
 // the owning UI adapters provide the real members, and in the client aggregate
 // program a toy merge would collide with them — samples below stay
 // shape-agnostic about kit member payloads for the same reason.
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface SlotMap {
     'chain.frame': { kind: 'single'; scope: 'root' }
     'chain.side': { kind: 'single'; scope: 'root'; owner: { collapsed: boolean; width: number } }
@@ -129,6 +129,8 @@ declare function Tool(props: PropsRuntime<'chain.tools'>): ReactNode
 declare function Over(props: PropsRuntime<'chain.frame'> & PropsRenderSlots<'chain.side' | 'chain.conv'>): ReactNode
 declare function NoDecl(props: PropsRuntime<'chain.frame'> & PropsRenderSlots<'chain.side'>): ReactNode
 declare function Blind(props: PropsRuntime<'chain.frame'>): ReactNode
+// React 19's `FC` returns `ReactNode | Promise<ReactNode>`; the children check must still apply to it.
+declare const FcBlind: FC<PropsRuntime<'chain.frame'>>
 declare function WrongStore(props: PropsRuntime<'chain.conv'> & PropsStore<ReturnType<typeof createPanelStore>>): ReactNode
 declare function Needs(props: PropsRuntime<'chain.conv'> & { send: (t: string) => void }): ReactNode
 declare function ContextOwner(props: PropsRuntime<'chain.frame'> & PropsRenderSlots<'chain.context'>): ReactNode
@@ -219,8 +221,8 @@ describe('terminal-design type chain', () => {
       const Layer: SlotComponent<PropsRuntime<'chain.layer'> & { children: ReactNode }> = ({ children }) => children
       core.register({ name: 'chain.layer', id: 'frame', order: 1 }, Layer)
       const layerSlots: PropsRenderSlots<'chain.layer' | 'chain.conv'> = null as never
-      layerSlots.renderSlot('chain.layer', { tone: 'calm' }, { children: null })
-      layerSlots.renderSlot('chain.layer', { tone: 'calm' })
+      void layerSlots.renderSlot('chain.layer', { tone: 'calm' }, { children: null })
+      void layerSlots.renderSlot('chain.layer', { tone: 'calm' })
 
       // A parent registration declares the Slot inject once; every child
       // entry receives the same custom Hook, bound to official standard props
@@ -264,6 +266,8 @@ describe('terminal-design type chain', () => {
       // children declared but component consumes no renderSlot.
       // @ts-expect-error children declared, component consumes no renderSlot
       core.register({ name: 'chain.frame', children: { 'chain.side': { kind: 'single', scope: 'root' } } }, Blind)
+      // @ts-expect-error an FC-typed component consuming no renderSlot is rejected the same way
+      core.register({ name: 'chain.frame', children: { 'chain.side': { kind: 'single', scope: 'root' } } }, FcBlind)
 
       // store share mismatch.
       // @ts-expect-error component's store share doesn't match the declared handle
@@ -316,9 +320,9 @@ describe('terminal-design type chain', () => {
 
       // hoc keys take only { children }; other keys take no children; hoc registration requires an id.
       // @ts-expect-error hoc keys accept no fallback
-      layerSlots.renderSlot('chain.layer', { tone: 'calm' }, { fallback: null })
+      void layerSlots.renderSlot('chain.layer', { tone: 'calm' }, { fallback: null })
       // @ts-expect-error non-hoc keys accept no children
-      layerSlots.renderSlot('chain.conv', {}, { children: null })
+      void layerSlots.renderSlot('chain.conv', {}, { children: null })
       // @ts-expect-error hoc registration requires options.id
       core.register({ name: 'chain.layer' }, Layer)
       // @ts-expect-error a hoc layer must accept children
