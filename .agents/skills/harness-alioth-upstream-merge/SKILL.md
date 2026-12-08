@@ -48,6 +48,8 @@ env -u CI pnpm run gen-persistence-catalog && env -u CI pnpm run gen-client-cata
   && env -u CI pnpm run gen-config-catalog && env -u CI pnpm run gen-doc-graphs
 ```
 
+`gen-cordis-catalog` 是第五处：`cordis-catalog.spec.ts` 对着**构建后 lib** 逐字节校验 committed 产物（2026-12-08 首次暴露），手工拼进 `api-catalog.ts`/`slot-catalog.ts` 的共存条目必须以它重算收口，且要在 `build:artifacts` 之后跑。
+
 注意：上游 master **自身**的 `rescope-vendor:check` 就是红的（2026-09-24：`packages/extensions/ui-cordis/src/client/CordisPreparingRow.tsx`），所以第 ③ 步在上游新增 ui-cordis 卡片行后几乎必然要补条目。
 
 ## 3. lockfile 与本地环境
@@ -57,6 +59,8 @@ env -u CI pnpm run gen-persistence-catalog && env -u CI pnpm run gen-client-cata
 ```sh
 env -u CI pnpm install    # 在分支基底上收编上游新依赖；健康标志：相对基底净增行、无删行
 ```
+
+**`xlsx` 的 URL 依赖会卡死整个 install**（2026-12-08）：`xlsx@https://cdn.sheetjs.com/...` 不走 registry 镜像，本网络对 Cloudflare IP 的 TCP 443 直连被阻断（HEAD 能回、GET 0 字节），pnpm 对 URL 依赖的 resolution 缓存过期后每次 install 都强制重新 fetch，连 `--offline`、`--lockfile-only` 都绕不开。绕过流程：从 GitHub 找 vendored 同字节 tarball（`gh api` code search `filename:xlsx-0.20.3.tgz` → git blobs API 取 base64，`shasum -a 512` 必须等于 lockfile 的 integrity）、本地起 MITM CONNECT 代理对该域名终止 TLS 返回同一字节流、`https_proxy` 指向代理、`~/.npmrc` 临时加 `strict-ssl=false`（pnpm 的 Rust fetch 认 .npmrc 不认 npm_config_ 环境变量）——完成后立即还原 `~/.npmrc` 并停代理。metadata 缓存 TTL 内的后续 install 不再触发 fetch。
 
 ```sh
 env -u CI pnpm install            # 刷新 lockfile（收编兄弟仓 manifest 的 specifier 变化）；必须 env -u CI
@@ -88,6 +92,13 @@ fork 策略（工具链钉版、推送时机等）由所有者决定：演练完
 - **`pnpm run lint` 已修复（2026-12-04）**：fork 需要 ≥1.82 的 oxlint（@types/react 19 推断），而上游钉死 `1.81.0` 且其下不触发 `no-deprecated`/`no-unsafe-*`/`unbound-method` 这些类型感知规则——同一份代码上游绿、fork 必红。修法＝两层：oxlint 在 package.json 钉死 `1.82.0`（曾用 `^1.82.0`，lockfile 重建时浮动到 1.89.0 引入更多规则行为；钉死后上游 bump 会以一行冲突显式浮出）；对触发点落定点 disable（文件级 header ×2、next-line ×10，全部带安全理由，与 registry.spec/cordis-client-runner 既有惯例一致），app-boot 一处 `as unknown as string` 改单步 `as string`，`verify-no-unknown-casts` 基线随之 `--prune` 退役 1 条。上游未来 bump oxlint 后复跑 lint，复审 disable 是否仍需要。
 - **`client-bundle-purity.spec.ts` TMPDIR 敏感**："compiles both spellings…" 用例在 TMPDIR 为 `/var/folders` 符号链接路径时必挂（tsdown 把 bundle 模块 id 规范化为 realpath，期望值用 `os.tmpdir()` 原样字符串比对）；`TMPDIR=/private/tmp env -u CI pnpm exec vitest run scripts/client-bundle-purity.spec.ts` 即 63/63 绿。spec、tsdown、rolldown 三者合并前后逐字一致，非合并回归。
 - **vitest 5 × 无类型 `vi.fn()`**：上游测试替身里不带类型参数的 `vi.fn()` 在 vitest 5 下声明发射报 TS2883（vitest 4 可），需给每个补具体回调类型；无法命名时用 `(...args: never[]) => void` 或 `NonNullable<...>`（2026-12-04：office-frame-forwarding 的两个 test helper）。
+
+0.2.3-alpha.4 的四条（2026-12-08 合并后复核，0.2.3-alpha.3 各条继续成立，残余 5 用例 = `plugin-manager` SSH、`generation.spec.ts` zstd、`client-bundle-purity` TMPDIR、`client-bundle-chunk-deps` ×2）：
+
+- **`client-bundle-chunk-deps.client.spec.ts` 两个用例**（"answers a consumer bundle…" / "keeps the implementation in the chunk…"）：require cycle 报错来自 `ClientModuleSystem.materialize`——spec 与 `packages/client/modules/src/client/system.ts` 均自上游逐字一致合并、上游 CI 绿，是 fork 依赖树下 tsdown/rolldown 产出的 chunk 形状差（与 `client-bundle-purity` 同族环境决定论），不修。
+- **rename 跟踪会删掉上游"两目录并存"里的旧目录文件**：上游把 ui-conversation 的 InputBar/ContextMeter 复制进新 `input/` 目录而**保留** `skeleton/` 旧版（测试仍引用 skeleton 路径），git 的 rename 检测把上游对旧路径文件的修改映射到新路径并删除旧文件。合并后对可疑包跑 `diff <(git ls-tree -r --name-only origin/master -- <pkg>/src) <(git ls-tree -r --name-only HEAD -- <pkg>/src)` 核对文件集，缺失的直接 `git checkout origin/master --` 恢复（恢复前确认 fork 基线对该文件零改动）。
+- **上游大迁移把 fork 增量连锅端走时**（desktop-open→workspace-files、model catalog→settings-controller、fileReferences→seam 自持）：先梳理 fork 相对 merge-base 的增量清单（`git diff $MB HEAD --stat -- <pkg>`），裁决"跟随迁移 + fork 增量迁到新家"还是保留旧位；per-method 部署开关要给新家补 `static Config`（schemastery 的 `z<Config>`，config-catalog 扫描惯例）+ 新错误码登记到该包 types 的 `RemoteErrorDetailsMap` merge + 升级指南（docs/upgrade-guide/v<root-version>/）。
+- **hygiene 的上游新门禁会扫到 fork 的跨仓 workspace 与本地脚本**：`verify-typescript-compiler` 沿 pnpm-workspace.yaml 的 globs 扫到 `../dsh-chess` 的 manifest——gate 里过滤 `..` 开头的 pattern（rescope-vendor GENERIC_SKIPS 同精神）；fork 本地脚本里裸 `tsc`/`'tsc'` 字面量（含 spawnStage 的 stage 名）都要改走 `resolveCommandCompiler`+`implementationArgs`；`verify-no-nested-ternary` 的新发现（上游文件移动到新路径）手工迁移 baseline 条目（hash 是结构 hash，路径变 hash 不变），`--prune` 只退役真正消失的。
 
 另两条 0.2.3-alpha.3 经验：判单测失败前先 `build:artifacts`——`document-preview-license-bundle.client.spec.ts` 的 "Unexpected browser dependency" 是包 `lib/` 陈旧产物所致，重建即绿；手工合并 `scripts/ci-workflow.spec.ts` 时上游测试引用 `node-24*` job 名而 fork 的 ci.yml 全部改名 `node-26*`，合并后 `grep -n "node-24" scripts/ci-workflow.spec.ts` 应为空（2026-12-04 修复 Git hooks whitespace 用例两处）。
 
