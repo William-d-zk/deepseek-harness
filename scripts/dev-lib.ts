@@ -16,6 +16,7 @@
  * @module scripts/dev-lib
  */
 import { StageSupervisor, spawnStage } from './dev-web.ts'
+import { compilerDisplayCommand, implementationArgs, resolveCommandCompiler } from './typescript-compiler.ts'
 
 /** Type programs whose emitted `lib/types` the consumers' typecheck reads. */
 const TYPE_PROGRAMS = ['tsconfig.host.json', 'tsconfig.client.json'] as const
@@ -42,9 +43,10 @@ async function main(): Promise<number> {
     return 1
   }
   const pollArgument = arguments_.find(argument => argument === '--poll' || argument.startsWith('--poll='))
-  const pollInterval = pollArgument === undefined ? undefined
-    : pollArgument === '--poll' ? DEFAULT_POLL_INTERVAL
-      : Number(pollArgument.slice('--poll='.length))
+  let pollInterval: number | undefined
+  if (pollArgument === undefined) pollInterval = undefined
+  else if (pollArgument === '--poll') pollInterval = DEFAULT_POLL_INTERVAL
+  else pollInterval = Number(pollArgument.slice('--poll='.length))
   if (pollInterval !== undefined && (!Number.isSafeInteger(pollInterval) || pollInterval < 1)) {
     console.error(`dev-lib: --poll must be a positive integer number of milliseconds, got ${String(pollArgument?.slice('--poll='.length))}`)
     return 1
@@ -77,9 +79,10 @@ async function main(): Promise<number> {
   const tscWatchFiles = pollInterval === undefined
     ? []
     : ['--watchFile', 'fixedPollingInterval', '--watchDirectory', 'fixedPollingInterval']
-  spawnStage(supervisor, `tsc -b ${TYPE_PROGRAMS.join(' ')} --watch`, 'tsc', [
+  const compiler = resolveCommandCompiler()
+  spawnStage(supervisor, compilerDisplayCommand(compiler, `-b ${TYPE_PROGRAMS.join(' ')} --watch`), 'compiler', implementationArgs(compiler, [
     '-b', ...TYPE_PROGRAMS, '--watch', '--preserveWatchOutput', ...tscWatchFiles,
-  ], true)
+  ]), true)
   spawnStage(supervisor, 'tsdown --watch --env.DSH_BUILD_FACE host', 'tsdown', ['--watch', '--env.DSH_BUILD_FACE', 'host'], true)
   spawnStage(supervisor, 'tsdown --watch --env.DSH_BUILD_FACE client', 'tsdown', ['--watch', '--env.DSH_BUILD_FACE', 'client'], true)
   console.log(

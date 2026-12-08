@@ -299,7 +299,11 @@ export function codeViolations(file: string, text: string): CompilerCallViolatio
 function workspaceManifests(repositoryRoot: string): string[] {
   const workspace = loadYaml(readFileSync(resolve(repositoryRoot, 'pnpm-workspace.yaml'), 'utf8')) as { packages?: unknown }
   if (!Array.isArray(workspace.packages)) throw new Error('verify-typescript-compiler: pnpm-workspace.yaml lists no packages')
-  const patterns = workspace.packages.map(pattern => `${String(pattern)}/package.json`)
+  // Sibling-repo workspaces outside this repository keep their own toolchain
+  // conventions; the fork's workspace globs reach into them for source
+  // consumption, but this gate owns only manifests this repository controls.
+  const inRepo = workspace.packages.filter(pattern => !String(pattern).startsWith('..'))
+  const patterns = inRepo.map(pattern => `${String(pattern)}/package.json`)
   return ['package.json', ...globSync(patterns, { cwd: repositoryRoot }).map(path => path.replaceAll('\\', '/')).sort()]
 }
 
