@@ -3302,6 +3302,7 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         description: 'Make the default an account model after login when no provider API key is configured. A saved default naming a listed account model is retained with its reasoning effort.',
         parameters: [],
         returns: 'after saving the first available model or retaining the existing default.',
+        throws: ['RemoteError when disabled by deployment policy.'],
       },
       {
         signature: '@Remote catalog(): Promise<ModelCatalog>',
@@ -6253,7 +6254,7 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'the complete resulting archive set and the Sessions this call archived.',
       },
       {
-        signature: '@Remote(\'pinSession\') pinSession(request: WorkspacePinSessionRequest): Promise<WorkspacePinValue>',
+        signature: '@Remote(\'pinSession\') async pinSession(request: WorkspacePinSessionRequest): Promise<WorkspacePinValue>',
         description: 'Surface one known unarchived Session ahead of unpinned Sessions.',
         parameters: [{ name: 'request', description: 'Session identity to pin.' }],
         returns: 'the complete resulting pin set, most recently pinned first.',
@@ -6371,16 +6372,16 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'resolution after durability, any stop requests, and follow-up admission.',
       },
       {
-        signature: 'deleteSession(sessionId: SessionId, options: DeleteSessionOptions = {}): Promise<void>',
-        description: 'Permanently delete one session: its workspace accounting and its durable records. Unlike archiveSession, nothing about the session survives — it leaves every workspace\'s `sessionIds`, the archive set, and the pin set, the persistence backend removes the stored log, and the projection cache drops its derived row, so no bucket, no restart, and no stale cache document shows it again.\n\nThe session must exist (live or in session persistence); without `stopActivity` it must also be inactive, asked exactly as archiving asks: one `workspace/session-activity` waterfall, and any reported activity rejects with WorkspaceActiveSessionError before anything is written. With `stopActivity` the deletion skips the activity check, so the `workspace/session-stop` providers are asked to stop the session\'s work before its records are removed.',
-        parameters: [{ name: 'sessionId', description: 'The session to delete.' }, { name: 'options', description: 'Whether running work is stopped instead of refusing.' }],
-        returns: 'resolution after durability and, with `stopActivity`, after every stop request was issued.',
-      },
-      {
         signature: 'archiveAllSessions(workspaceId: WorkspaceId): Promise<readonly SessionId[] | undefined>',
         description: 'Archive every unarchived Session the Workspace accounts, in one durable write that also drops those Sessions\' pins. Archived members, the Workspace itself, and every accounting slot stay as they are, so each Session can be unarchived individually back to its position. The `workspace/session-activity` waterfall is asked once per candidate; when any candidate is active the call rejects with WorkspaceActiveSessionsError and writes nothing. A later Workspace deletion leaves the archive set unchanged.',
         parameters: [{ name: 'workspaceId', description: 'The Workspace whose Sessions are archived.' }],
         returns: 'the newly archived Session ids in Workspace order (empty when none remained), or `undefined` when no Workspace has that id.',
+      },
+      {
+        signature: 'deleteSession(sessionId: SessionId, options: DeleteSessionOptions = {}): Promise<void>',
+        description: 'Permanently delete one session: its workspace accounting and its durable records. Unlike archiveSession, nothing about the session survives — it leaves every workspace\'s `sessionIds`, the archive set, and the pin set, the persistence backend removes the stored log, and the projection cache drops its derived row, so no bucket, no restart, and no stale cache document shows it again.\n\nThe session must exist (live or in session persistence); without `stopActivity` it must also be inactive, asked exactly as archiving asks: one `workspace/session-activity` waterfall, and any reported activity rejects with WorkspaceActiveSessionError before anything is written. With `stopActivity` the deletion skips the activity check, so the `workspace/session-stop` providers are asked to stop the session\'s work before its records are removed.',
+        parameters: [{ name: 'sessionId', description: 'The session to delete.' }, { name: 'options', description: 'Whether running work is stopped instead of refusing.' }],
+        returns: 'resolution after durability and, with `stopActivity`, after every stop request was issued.',
       },
       {
         signature: 'unarchiveSession(sessionId: SessionId): Promise<void>',
@@ -7548,6 +7549,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'AnalyticsPreset',
     declaration: 'export type AnalyticsPreset = \'creator\' | \'ptc\' | \'minimal\' | \'standard\';',
+  },
+  {
+    name: 'Annotation',
+    declaration: 'export interface Annotation {\n    id: string;\n    sessionId: string;\n    origin: string;\n    url: string;\n    comment: string;\n    element: string;\n    elementPath: string;\n    cssClasses: string;\n    pathMatchCount?: number;\n    pathMatchesTarget?: boolean;\n    stableSelector?: string;\n    columnHeader?: string;\n    rowKey?: string;\n    reactKeyPath?: string[];\n    scroll?: {\n        x: number;\n        y: number;\n    };\n    viewport?: {\n        width: number;\n        height: number;\n    };\n    status: AnnotationStatus;\n    reply: string | null;\n    createdAt: number;\n    updatedAt: number;\n}',
   },
   {
     name: 'AnnotationEvent',
@@ -11194,7 +11199,6 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface RemoteAccountPolicy {\n    readonly sessionAccessible: (account: string, sessionId: string, hints?: RemoteSessionHints) => boolean;\n    readonly workspaceAdmissible: (account: string, path: string) => boolean;\n}',
   },
   {
-
     name: 'RemoteConfigSnapshot',
     declaration: 'export interface RemoteConfigSnapshot {\n    readonly source: \'default\' | \'cache\' | \'remote\';\n    readonly configuration: Configuration | undefined;\n    readonly features: z.infer<typeof featuresSchema>;\n    readonly lastSuccessAt: number | undefined;\n}',
   },

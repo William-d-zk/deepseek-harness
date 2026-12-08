@@ -37,6 +37,7 @@ Global model selection API over the LLM registry and the configured Agent defaul
  * Make the default an account model after login when no provider API key is configured.
  * A saved default naming a listed account model is retained with its reasoning effort.
  * @returns after saving the first available model or retaining the existing default.
+ * @throws RemoteError when disabled by deployment policy.
  */
 @Remote async initializeDefaultModel(): Promise<void>
 

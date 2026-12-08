@@ -688,6 +688,21 @@ insertBefore(id: WorkspaceId, beforeId?: WorkspaceId): Promise<readonly Workspac
 archiveSession(sessionId: SessionId, options: ArchiveSessionOptions = {}): Promise<void>
 
 /**
+ * Archive every unarchived Session the Workspace accounts, in one durable
+ * write that also drops those Sessions' pins. Archived members, the Workspace
+ * itself, and every accounting slot stay as they are, so each Session can be
+ * unarchived individually back to its position. The
+ * `workspace/session-activity` waterfall is asked once per candidate; when
+ * any candidate is active the call rejects with
+ * {@link WorkspaceActiveSessionsError} and writes nothing. A later Workspace
+ * deletion leaves the archive set unchanged.
+ * @param workspaceId - The Workspace whose Sessions are archived.
+ * @returns the newly archived Session ids in Workspace order (empty when none
+ *   remained), or `undefined` when no Workspace has that id.
+ */
+archiveAllSessions(workspaceId: WorkspaceId): Promise<readonly SessionId[] | undefined>
+
+/**
  * Permanently delete one session: its workspace accounting and its durable
  * records. Unlike {@link archiveSession}, nothing about the session
  * survives — it leaves every workspace's `sessionIds`, the archive set, and
