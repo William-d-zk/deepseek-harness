@@ -70,7 +70,7 @@ describe('Node compatibility self-hosted routing', () => {
     // The root declares the fork's wide support range; the CLI package keeps
     // the upstream-shaped compatibility floor for installed-CLI users.
     const expectedEngines: Record<string, string> = {
-      'package.json': '^22.19.0 || >=24.0.0',
+      'package.json': '^24.22.3 || >=26.13.1',
       'apps/cli/package.json': `^${BUILD_BACKED_NODE_COMPAT_VERSION} || >=26.13.1`,
     }
     for (const [manifest, engines] of Object.entries(expectedEngines)) {

@@ -94,6 +94,10 @@ const LABELS: DirectoryBrowserLabels = {
 const CREATE_LABELS: DirectoryBrowserCreate['labels'] = {
   newFolder: 'browser.newFolder', folderName: 'browser.folderName', untitledFolder: 'browser.untitledFolder',
   createIn: name => `browser.createIn:${name}`, create: 'browser.create',
+  app: {
+    newApp: 'browser.newApp', appName: 'browser.appName', untitledApp: 'browser.untitledApp',
+    createIn: name => `browser.createAppIn:${name}`,
+  },
 }
 
 /**

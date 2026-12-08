@@ -798,8 +798,8 @@ describe('SessionProjectionCache drop face', () => {
     const kept = brandString<SessionId>('kept')
     const createdDoomed = whenWritten(ctx, doomed)
     const createdKept = whenWritten(ctx, kept)
-    const doomedSession = await createUnpublishedSession(ctx, { id: doomed })
-    const keptSession = await createUnpublishedSession(ctx, { id: kept })
+    const doomedSession = await createLiveSession(ctx, { id: doomed })
+    const keptSession = await createLiveSession(ctx, { id: kept })
     await Promise.all([createdDoomed, createdKept])
     const deleted: string[] = []
     ctx.on('domain/changed', (change) => {
@@ -829,7 +829,7 @@ describe('SessionProjectionCache drop face', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     const id = brandString<SessionId>('forgotten-live')
     const created = whenWritten(ctx, id)
-    const session = await createUnpublishedSession(ctx, { id })
+    const session = await createLiveSession(ctx, { id })
     await created
     mark(session, ['pending']) // arms the interval trigger; nothing written yet
     const write = vi.spyOn(cache, 'write')
@@ -844,13 +844,13 @@ describe('SessionProjectionCache drop face', () => {
 
     // A clean session (dirty entry kept by markClean, no timer) is dropped too,
     // and a sibling's armed write-behind survives the drop.
-    const cleaned = await createUnpublishedSession(ctx, { id: brandString<SessionId>('forgotten-clean') })
+    const cleaned = await createLiveSession(ctx, { id: brandString<SessionId>('forgotten-clean') })
     await whenWritten(ctx, cleaned.id)
     mark(cleaned, ['done']) // the entry exists with its trigger armed
     const cleanedWritten = whenWritten(ctx, cleaned.id)
     endTurn(cleaned) // the mandatory write clears the trigger but keeps the entry
     await cleanedWritten
-    const bystander = await createUnpublishedSession(ctx, { id: brandString<SessionId>('bystander') })
+    const bystander = await createLiveSession(ctx, { id: brandString<SessionId>('bystander') })
     await whenWritten(ctx, bystander.id)
     mark(bystander, ['kept-dirty'])
     await cache.forget(cleaned.id)

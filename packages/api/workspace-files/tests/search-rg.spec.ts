@@ -259,6 +259,7 @@ it('validates subprocess budgets and supplies defaults', () => {
 
 it('fills every search default when the search group is omitted', () => {
   expect(parseConfig({ maxEntries: 7 })).toEqual({
+    openWorkspacePath: true,
     maxBytes: 2 * 1024 * 1024,
     maxFileBytes: 32 * 1024 * 1024,
     maxLines: 5000,

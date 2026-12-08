@@ -85,8 +85,9 @@ async function packMembers(
 ): Promise<string[]> {
   if (members.length === 0) return []
   // pnpm 12 packs a filtered workspace serially regardless of --workspace-concurrency,
-  // so the bound is enforced here: at most `concurrency` member packs run at once, each
-  // validated as soon as its tarball lands.
+  // so the bound is enforced here: at most `concurrency` member packs run at once. The
+  // whole set is validated after every pack lands, so a member that renamed itself away
+  // from the family reports the combined missing/extra verdict, not a per-member miss.
   let cursor = 0
   const worker = async (): Promise<void> => {
     while (cursor < members.length) {
@@ -95,12 +96,11 @@ async function packMembers(
       if (member === undefined) break
       const invocation = pnpmInvocation(['--dir', member.directory, 'pack', '--pack-destination', destination])
       await runConcurrent(invocation.command, invocation.args)
-      validatePackedMember(family, member, destination)
     }
   }
   await Promise.all(Array.from({ length: Math.min(concurrency, members.length) }, () => worker()))
   requirePackedSet(family, members, destination)
-  return members.map(tarballName)
+  return members.map(member => validatePackedMember(family, member, destination))
 }
 
 /**
