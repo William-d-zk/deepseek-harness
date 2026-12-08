@@ -4,8 +4,11 @@
  * @module @deepseek-ai/dsh-file-reference
  */
 
-import { Service, type Context } from '@deepseek-ai/cordis'
+import { type Context } from '@deepseek-ai/cordis'
 import type { Agent } from '@deepseek-ai/dsh-agent'
+// Type-only: pulls the optional `remoteAccess` service merge for the account-scope guard below.
+import type {} from '@deepseek-ai/dsh-api-remote-access'
+import { Remote, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 
 import type { FileReferenceCandidate } from './types.ts'
 
@@ -21,8 +24,11 @@ declare module '@deepseek-ai/cordis' {
   }
 }
 
-/** Host capability for cancellable file-reference discovery. */
-export abstract class FileReferenceService extends Service {
+/**
+ * Host capability for cancellable file-reference discovery. The seam owns the
+ * `fileReferences` Remote namespace, so every provider exports it.
+ */
+export abstract class FileReferenceService extends TypertRemoteService {
   constructor(ctx: Context) {
     super(ctx, 'fileReferences')
   }
@@ -39,6 +45,34 @@ export abstract class FileReferenceService extends Service {
     query: string,
     signal: AbortSignal,
   ): Promise<FileReferenceCandidate[]>
+
+  /**
+   * Remote face of {@link FileReferenceService.list}, exported as `fileReferences/list`.
+   * @param agent - target agent resolved from the Session identity on the wire.
+   * @param query - path text following `@` or `@"`.
+   * @param signal - caller cancellation.
+   * @returns deterministic path-only candidates from the active provider.
+   */
+  @Remote('list')
+  remoteList(
+    agent: Agent,
+    query: string,
+    signal: AbortSignal,
+  ): Promise<FileReferenceCandidate[]> {
+    // Fail-closed Session admission for the dispatch's login account: owner
+    // Peers carry no finer principal, so multi-tenant hosts scope them through
+    // the account policy; headless dispatches (no account) and deployments
+    // without a policy are unscoped. Synchronous by contract, so the guard
+    // cannot reorder the microtasks this Remote answer's scheduling depends on.
+    const access = this.ctx.get('remoteAccess')
+    if (access !== undefined && !access.admitsSession(agent.id)) {
+      throw new RemoteError('remote-access/denied', 'Session is not accessible to this account', {
+        action: 'fileReferences/list',
+        reason: 'account-scope',
+      })
+    }
+    return this.list(agent, query, signal)
+  }
 }
 
 export default FileReferenceService

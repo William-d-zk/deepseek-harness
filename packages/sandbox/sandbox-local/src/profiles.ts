@@ -1,5 +1,6 @@
 /**
- * Internal platform-profile builders for the local sandbox provider.
+ * Internal Landlock and Seatbelt profile builders for the local sandbox
+ * provider; `@deepseek-ai/dsh-util-bwrap` builds the bwrap profile.
  *
  * @module @deepseek-ai/dsh-sandbox-local/profiles
  */

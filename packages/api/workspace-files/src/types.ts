@@ -233,3 +233,27 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     }
   }
 }
+
+/** Request to open or reveal one Host path on the Host desktop. */
+export interface DesktopFileOpenRequest {
+  /** File-manager navigation when requested; omission uses the default application. */
+  readonly action?: 'reveal'
+  /** Registered application identifier; ignored for reveal. Omission preserves the operating system default. */
+  readonly application?: string
+  /** Host filesystem path; Session-aware callers resolve workspace-relative paths first. */
+  readonly path: string
+}
+
+declare module '@deepseek-ai/dsh-typert-protocol' {
+  interface RemoteErrorDetailsMap {
+    /** The deployment policy disables the desktop handoff verbs. */
+    'workspace/desktop-open-disabled': Record<string, never>
+  }
+}
+
+/** Confirmation that the Host handed a path to its native opener. */
+export interface DesktopFileOpenValue {
+  readonly opened: true
+}
+
+export type { NativeFileApplication } from '@deepseek-ai/dsh-native-command/types'

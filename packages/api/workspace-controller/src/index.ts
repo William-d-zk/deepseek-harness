@@ -12,6 +12,8 @@ import { defaultWorkspaceDirectory, validateDocumentsDirectory } from './default
 import type {
   WorkspaceArchiveSessionRequest,
   WorkspaceArchiveValue,
+  WorkspaceArchiveAllSessionsRequest,
+  WorkspaceArchiveAllSessionsValue,
   WorkspaceBaseline,
   WorkspaceCreateRequest,
   WorkspaceCreateValue,
@@ -225,6 +227,20 @@ export class WorkspaceController extends TypertRemoteService {
   async deleteSession(request: WorkspaceDeleteSessionRequest): Promise<WorkspaceDeleteSessionValue> {
     this.admitSession(request.sessionId, 'workspace/deleteSession')
     return this.commands.deleteSession(request)
+  }
+
+  /**
+   * Hide every unarchived Session of one Workspace from grouping surfaces,
+   * keeping the Workspace. Refused as `workspace/sessions-active` without a
+   * write while any of them has running work.
+   * @param request - Workspace identity.
+   * @returns the complete resulting archive set and the Sessions this call archived.
+   */
+  @Remote('archiveAllSessions')
+  archiveAllSessions(
+    request: WorkspaceArchiveAllSessionsRequest,
+  ): Promise<WorkspaceArchiveAllSessionsValue> {
+    return this.commands.archiveAllSessions(request)
   }
 
   /**

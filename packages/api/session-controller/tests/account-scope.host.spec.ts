@@ -102,23 +102,4 @@ describe('SessionController account scope', () => {
     await expect(asAccount('U-bob', () => controller.projections({ sessionId: session.id }, new AbortController().signal)))
       .rejects.toMatchObject({ code: 'remote-access/denied' })
   })
-
-  it('honors the desktop-open deployment switch', async () => {
-    const ctx = await context()
-    const controller = await createSessionTestController(ctx, { ...defaults, openWorkspacePath: false })
-
-    expect(controller.canOpenWorkspacePath()).toBe(false)
-    await expect(controller.openWorkspacePath({ path: '/workspace/report.html' }, new AbortController().signal))
-      .rejects.toMatchObject({ code: 'session/desktop-open-disabled' })
-    await expect(controller.workspacePathApplications({ path: '/file.mp3' }, new AbortController().signal))
-      .resolves.toEqual([])
-  })
-
-  it('honors the default-model-initialization deployment switch', async () => {
-    const ctx = await context()
-    const controller = await createSessionTestController(ctx, { ...defaults, initializeDefaultModel: false })
-
-    await expect(controller.initializeDefaultModel())
-      .rejects.toMatchObject({ code: 'session/default-model-init-disabled' })
-  })
 })
