@@ -8047,7 +8047,6 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
       'client-ui-workspace ToastEntry<PropsRuntime<\'workspace.toast\', \'forkRequiresO… key \'forkRequiresOpen\'',
       'client-ui-workspace ArchiveToastEntry',
       'client-ui-workspace ToastEntry<PropsRuntime<\'workspace.toast\', \'deleted\'>> key \'deleted\'',
-
       'client-ui-workspace ToastEntry<PropsRuntime<\'workspace.toast\', \'workspaceSess… key \'workspaceSessionsActive\'',
       'client-ui-workspace ToastEntry<PropsRuntime<\'workspace.toast\', \'workspaceSess… key \'workspaceSessionsArchiveFailed\'',
     ],

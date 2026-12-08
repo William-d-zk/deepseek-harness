@@ -291,8 +291,8 @@ export interface RemoteAccessInternals {
 
 ## `@deepseek-ai/dsh-api-session-controller`
 
-- `inject`: `agentDefaultModel` · `agents` · `attachments` · `fileUploads` · `fs` · `llm` · `remoteAccess` · `sessions` · `sessionProjections` · `sessionQuery` · `typert` · `typertGateway` · `workspaceRegistry`
-- `source`: [`packages/api/session-controller/src/index.ts:94`](../packages/api/session-controller/src/index.ts)
+- `inject`: `agentDefaultModel` · `agents` · `attachments` · `fileUploads` · `llm` · `remoteAccess` · `sessions` · `sessionProjections` · `sessionQuery` · `typert` · `typertGateway` · `workspaceRegistry`
+- `source`: [`packages/api/session-controller/src/index.ts:82`](../packages/api/session-controller/src/index.ts)
 
 ```ts config-catalog
 /** Session Controller deployment policy. */
@@ -323,13 +323,20 @@ export interface Config {
 
 ## `@deepseek-ai/dsh-api-settings-controller`
 
-- `source`: [`packages/api/settings-controller/src/index.ts:36`](../packages/api/settings-controller/src/index.ts)
+- `source`: [`packages/api/settings-controller/src/index.ts:33`](../packages/api/settings-controller/src/index.ts)
 
 ```ts config-catalog
-/** Host integrations replaceable by direct unit tests. */
-export interface SettingsControllerInternals {
-  /** Host text-editor integration used to open the settings document. */
-  readonly openTextFile?: (path: string, signal: AbortSignal) => Promise<void>
+/** Deployment policy switches forwarded to the mounted controllers. */
+export interface Config extends ModelControllerConfig {}
+
+/**
+ * Deployment policy face the controller reads. Multi-tenant deployments set
+ * `initializeDefaultModel` false: one caller's write selects for every session
+ * created later.
+ */
+export interface ModelControllerConfig {
+  /** Serve `models/initializeDefaultModel`, the host-level default-model write. Default: true. */
+  readonly initializeDefaultModel: boolean
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-api-settings-controller -->
@@ -391,7 +398,7 @@ export interface Config {
 ## `@deepseek-ai/dsh-api-workspace-controller`
 
 - `inject`: `remoteAccess` · `typert` · `workspaceRegistry`
-- `source`: [`packages/api/workspace-controller/src/index.ts:39`](../packages/api/workspace-controller/src/index.ts)
+- `source`: [`packages/api/workspace-controller/src/index.ts:41`](../packages/api/workspace-controller/src/index.ts)
 
 ```ts config-catalog
 /** First-use directory policy for the Host account. */
@@ -417,6 +424,13 @@ export interface Config {
 export interface Config {
   /** Override platform desktop-opener detection for `desktopFiles`. */
   readonly nativeOpen?: boolean
+  /**
+   * Serve the desktop handoff verbs (`desktopFiles/open`, `applications`, and
+   * the capability probes that drive their browser affordances). Deployments
+   * without a serving desktop on the caller's side of the wire set false.
+   * Default: true.
+   */
+  readonly openWorkspacePath?: boolean
   /**
    * Inclusive byte cap on one page's text and on one byte window.
    *
@@ -3965,7 +3979,7 @@ export interface Config {
 
 ## `@deepseek-ai/dsh-sandbox-local`
 
-- `source`: [`packages/sandbox/sandbox-local/src/index.ts:66`](../packages/sandbox/sandbox-local/src/index.ts)
+- `source`: [`packages/sandbox/sandbox-local/src/index.ts:67`](../packages/sandbox/sandbox-local/src/index.ts)
 
 ```ts config-catalog
 /** Plugin config. All optional — `static Config` supplies the defaults. */
@@ -6375,7 +6389,7 @@ export interface Config {
 ## `@deepseek-ai/dsh-workspace`
 
 - `inject`: `storageDomain` · `sessionPersistence`
-- `source`: [`packages/workspace/workspace/src/index.ts:198`](../packages/workspace/workspace/src/index.ts)
+- `source`: [`packages/workspace/workspace/src/index.ts:217`](../packages/workspace/workspace/src/index.ts)
 
 ```ts config-catalog
 /** Workspace registry deployment policy. */
