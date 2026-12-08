@@ -1,7 +1,10 @@
 import { Context } from '@deepseek-ai/cordis'
+import { brandString } from '@deepseek-ai/dsh-brand'
 import AgentRegistry from '@deepseek-ai/dsh-agent'
+import { createLiveSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
+import type { SessionId } from '@deepseek-ai/dsh-session'
 import { connectionAccountStorage } from '@deepseek-ai/dsh-client-connection'
-import SessionStore from '@deepseek-ai/dsh-session'
+import SessionStore from '@deepseek-ai/dsh-session-store'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { createSessionTestController } from './test-remote.ts'
 
@@ -13,6 +16,7 @@ function asAccount<T>(account: string, callback: () => T): T {
 async function context(): Promise<Context> {
   const ctx = new Context()
   await ctx.plugin(SessionStore)
+  await ctx.plugin(MemorySessionDataService)
   await ctx.plugin(AgentRegistry)
   onTestFinished(() => ctx.fiber.dispose())
   return ctx
@@ -27,7 +31,7 @@ describe('SessionController account scope', () => {
   it('denies point operations for an account the policy does not admit', async () => {
     const ctx = await context()
     const controller = await createSessionTestController(ctx, defaults)
-    const session = ctx.sessions.create()
+    const session = await createLiveSession(ctx, { id: brandString<SessionId>('scope-target') })
     ctx.remoteAccess.registerAccountPolicy({
       sessionAccessible: (account, sessionId) => account === 'u1' && sessionId === String(session.id),
       workspaceAdmissible: () => true,
@@ -42,7 +46,7 @@ describe('SessionController account scope', () => {
   it('guards every session-addressed read and write', async () => {
     const ctx = await context()
     const controller = await createSessionTestController(ctx, defaults)
-    const session = ctx.sessions.create()
+    const session = await createLiveSession(ctx, { id: brandString<SessionId>('scope-target') })
     ctx.remoteAccess.registerAccountPolicy({
       sessionAccessible: () => false,
       workspaceAdmissible: () => true,
@@ -72,7 +76,7 @@ describe('SessionController account scope', () => {
   it('filters list and search rows to the sessions the account admits', async () => {
     const ctx = await context()
     const controller = await createSessionTestController(ctx, defaults)
-    const session = ctx.sessions.create()
+    const session = await createLiveSession(ctx, { id: brandString<SessionId>('scope-target') })
     ctx.remoteAccess.registerAccountPolicy({
       sessionAccessible: (account, sessionId) => account === 'u1' && sessionId === String(session.id),
       workspaceAdmissible: () => true,
@@ -87,7 +91,7 @@ describe('SessionController account scope', () => {
 
   it('hands the workspace hint to the policy for unmirrored sessions', async () => {
     const ctx = await context()
-    const session = ctx.sessions.create()
+    const session = await createLiveSession(ctx, { id: brandString<SessionId>('scope-target') })
     ctx.provide('workspaceRegistry', {
       list: () => [{ path: '/ws/alice/app', sessionIds: [session.id] }],
     } as never)

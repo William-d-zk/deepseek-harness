@@ -317,7 +317,8 @@ describe('WorkspaceController commands', () => {
   it('deletes a known Session, mapping its refusals and stopping work on request', async () => {
     const { controller, ctx, root, removeSession } = await harness()
     const created = await controller.create({ path: stageDir(root, 'deletes') })
-    const session = ctx.sessions.create(brandString<SessionId>('delete-me'), {
+    const session = await createLiveSession(ctx, {
+      id: brandString<SessionId>('delete-me'),
       meta: { cwd: created.workspace.path },
     })
     await controller.archiveSession({ sessionId: session.id })

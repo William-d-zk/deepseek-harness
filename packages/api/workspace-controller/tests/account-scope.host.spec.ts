@@ -3,8 +3,11 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
+import { brandString } from '@deepseek-ai/dsh-brand'
+import { createLiveSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
+import type { SessionId } from '@deepseek-ai/dsh-session'
 import { connectionAccountStorage } from '@deepseek-ai/dsh-client-connection'
-import SessionStore from '@deepseek-ai/dsh-session'
+import SessionStore from '@deepseek-ai/dsh-session-store'
 import Storage from '@deepseek-ai/dsh-storage'
 import { DomainFacility } from '@deepseek-ai/dsh-storage-domain'
 import RemoteAccessService from '@deepseek-ai/dsh-api-remote-access'
@@ -35,6 +38,7 @@ async function harness(admits: {
   const ctx = new Context()
   roots.push(ctx)
   await ctx.plugin(SessionStore)
+  await ctx.plugin(MemorySessionDataService)
   await ctx.plugin(Storage)
   ctx.storage.backend.register('memory', new MemoryStorageBackend())
   const storageDomain = new DomainFacility(ctx, { backend: 'memory', routes: {} })
@@ -76,7 +80,7 @@ describe('WorkspaceController account scope', () => {
       sessionAccessible: (account, sessionId) => account === 'u1' && sessionId === 'own',
       workspaceAdmissible: () => true,
     })
-    const session = ctx.sessions.create()
+    const session = await createLiveSession(ctx, { id: brandString<SessionId>('scope-target') })
 
     await expect(asAccount('u1', () => controller.archiveSession({ sessionId: session.id })))
       .rejects.toMatchObject({ code: 'remote-access/denied' })
@@ -100,7 +104,7 @@ describe('WorkspaceController account scope', () => {
       workspaceAdmissible: (account, path) => account === 'u1' && path === root,
     })
     await asAccount('u1', () => controller.create({ path: root }))
-    const session = ctx.sessions.create()
+    const session = await createLiveSession(ctx, { id: brandString<SessionId>('scope-target') })
     await asAccount('u1', () => controller.archiveSession({ sessionId: session.id }))
 
     const admitted = await asAccount('u1', () => controller.follow(new AbortController().signal)[Symbol.asyncIterator]().next())

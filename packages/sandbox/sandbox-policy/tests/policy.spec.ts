@@ -63,7 +63,7 @@ async function policyContext(ctx: Context, activeSession: Session): Promise<stri
 describe('read isolation (workspaceAncestorLevels + readOnlyRoots)', () => {
   it('walks the named ancestor levels from the session cwd, preserving its spelling', async () => {
     const ctx = await mounted({ mode: 'workspace-write', workspaceRoot: '/fallback', workspaceAncestorLevels: 2 })
-    const sess = session('sess-tenant', '/srv/tenants/t1/work/item')
+    const sess = await session(ctx, 'sess-tenant', '/srv/tenants/t1/work/item')
     expect(ctx.sandboxPolicy.resolve({ session: sess })).toEqual({
       mode: 'workspace-write',
       workspaceRoot: '/srv/tenants/t1',
@@ -74,7 +74,7 @@ describe('read isolation (workspaceAncestorLevels + readOnlyRoots)', () => {
 
   it('stops at the filesystem root instead of overshooting', async () => {
     const ctx = await mounted({ mode: 'workspace-write', workspaceRoot: '/fallback', workspaceAncestorLevels: 9 })
-    const sess = session('sess-deep', '/a/b')
+    const sess = await session(ctx, 'sess-deep', '/a/b')
     expect(ctx.sandboxPolicy.resolve({ session: sess }).workspaceRoot).toBe('/')
     await ctx.fiber.dispose()
   })
@@ -92,7 +92,7 @@ describe('read isolation (workspaceAncestorLevels + readOnlyRoots)', () => {
       additionalWritableRoots: ['/scratch'],
       readOnlyRoots: ['/srv/model'],
     })
-    const sess = session('sess-iso', '/srv/tenants/t1/work/item')
+    const sess = await session(ctx, 'sess-iso', '/srv/tenants/t1/work/item')
     const policy = ctx.sandboxPolicy.resolve({ session: sess })
     expect(policy.workspaceRoot).toBe('/srv/tenants/t1/work/item')
     expect(policy.readRoots).toContain('/srv/model')
@@ -106,7 +106,7 @@ describe('read isolation (workspaceAncestorLevels + readOnlyRoots)', () => {
 
   it('no readOnlyRoots keeps the historical policy shape (no readRoots key)', async () => {
     const ctx = await mounted({ mode: 'workspace-write', workspaceRoot: '/fallback' })
-    const sess = session('sess-open', '/ws')
+    const sess = await session(ctx, 'sess-open', '/ws')
     expect(ctx.sandboxPolicy.resolve({ session: sess })).not.toHaveProperty('readRoots')
     await ctx.fiber.dispose()
   })

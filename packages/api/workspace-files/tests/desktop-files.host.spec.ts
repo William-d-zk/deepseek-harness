@@ -13,7 +13,7 @@ async function context(): Promise<Context> {
   return ctx
 }
 
-type TestOptions = DesktopFileIntegrations & { readonly nativeOpen?: boolean }
+type TestOptions = DesktopFileIntegrations & { readonly nativeOpen?: boolean; readonly openWorkspacePath?: boolean }
 
 function createDesktopFiles(ctx: Context, options: TestOptions) {
   return new DesktopFiles(ctx, options, options)
