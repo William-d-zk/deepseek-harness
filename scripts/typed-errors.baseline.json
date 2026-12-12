@@ -718,6 +718,7 @@
     "485c16fd39eac9289390a765430b9ad2d56fc965336f9bcc890ced59c06aedd0": 1
   },
   "packages/api/remote-access/src/index.ts": {
+    "3740a4b079fe7bad225bbee54d6bf14cb2d4f94d2abda98208b56a1293fd1cdc": 1,
     "9891d951b1f5aba4108809378f8943add73882290250b2a2717a71c04fcc7ff9": 1,
     "c7981c893606db84771293bf6c17746812646ec9afacc9cd88158c82f1ef08ba": 1
   },
@@ -833,6 +834,7 @@
   "packages/api/workspace-controller/src/client/service.ts": {
     "43da7c030dd74a2e0739574352fade86407992ad06aa4bb9f9219c58bd0686ef": 1,
     "57fc61a41d6e02dceb464453404d30d02c4509991f7aa28d973ea257f41e0d54": 1,
+    "8745c752d0315f7788e0984896ee99d4ce76c5dabcb781955c75113e9f762f8a": 1,
     "db2688089a33a2f842c28a235281d173e109e7fd7115d4394040d2c9ef868877": 1
   },
   "packages/api/workspace-controller/src/default-directory.ts": {
@@ -1810,9 +1812,6 @@
   "packages/client/ui-settings-models/src/client/store.ts": {
     "f323640b33cf10a31598fa64dcfe5ea6a8a14c8097dc30be83c6f7588a5cc825": 1
   },
-  "packages/client/ui-settings-models/src/client/welcome-store.ts": {
-    "6af1b40be763a99222c5067660ee9bb1ab804f90b2a41b3faa7ec18a984e7b1c": 1
-  },
   "packages/client/ui-settings/src/client/developer-tools.ts": {
     "200356ff91e293139a82feed3bfddb886c169f3eeb4c153fcfe34f94a215bc4e": 1
   },
@@ -1820,12 +1819,12 @@
     "71e024cb0f7126554e855fd3549787e73a577ebca2fd7785976cb34416168fe2": 1,
     "867663d8a6c343dd8af2f7c4990b49f9748015f8e04b591db17fc888708360c1": 1
   },
+  "packages/client/ui-sidebar-browser/src/client/browser/IframePresentation.ts": {
+    "a7916f36fc44b71a891edcf7ed0f6300aeb61cb098258847cce96585592f813e": 1
+  },
   "packages/client/ui-sidebar-browser/src/client/electron/ElectronWebviewPresentation.ts": {
     "2199e13a47da59af52fb826fbcbdccdfae9a33967e982c52cc79660f802810dc": 1,
     "73cef1501a2154f46628ebd25cb7fbc9c9161d4a33c6853a99f0080684375a16": 1
-  },
-  "packages/client/ui-sidebar-browser/src/client/view/IframePresentation.ts": {
-    "a7916f36fc44b71a891edcf7ed0f6300aeb61cb098258847cce96585592f813e": 1
   },
   "packages/client/ui-sidebar-documentpreview/src/client/code/CodeBody.tsx": {
     "55382ad44bec409b3d926df56b952c0bd0ac0e28375b0ff09894dba8acf3556a": 1
@@ -4472,6 +4471,16 @@
     "c5720d172e21507d19b3198f06b1b1f2b9b876b2458d7c9ea5a54c24014068b3": 1,
     "dae08365f8195da53ceb641310b555b4fdd4e572d9d180cb6023e6b187d10a92": 1
   },
+  "packages/feedback/page-feedback/src/store.ts": {
+    "0fec4017cb9139f958c7b305cb3e19a6b23fa2960a2dbd64db57b836cdfe94ab": 1,
+    "1977b01bb35c998ca1a382ae0b636def6b8c271dc6fbd5e2c07468ce589d47b0": 1,
+    "a983618b5b47c0e12064c82e7af66523ac052cc9605b9e69583add3bc7efe05a": 1,
+    "f4738fcdb144d71fb02e7f1a238f3df990159e10cd7da6e98d278f669032e61c": 1,
+    "fddf964ab025c5a04837798fee8e3f648a07f64469f7078d3b7619a524fd36f7": 1
+  },
+  "packages/feedback/page-feedback/src/verify.ts": {
+    "81b8848872330b3eb333748636388c4f4fb307fe1f4357278ef481d0223c5521": 1
+  },
   "packages/fs/fs-local/src/index.ts": {
     "485c16fd39eac9289390a765430b9ad2d56fc965336f9bcc890ced59c06aedd0": 1,
     "733e3664c95214c3213b1e810d7f121a3bc3d92d37ea46f2fc73d5c7a79fc3b9": 1
@@ -5070,7 +5079,8 @@
   "packages/sandbox/sandbox-policy/src/index.ts": {
     "22972d594861d1871a00263c5011ccde0e2ab25d9fd45234c7369625467b4357": 1,
     "27ca989a77d6b781385f4607db20bcb24ed550d2da4a4da0c03601ee60e91160": 1,
-    "7c5d6e55e7e90bbcb4887ad2a47d60658f75bc9d5d07e8c418ef979a0077617e": 1
+    "7c5d6e55e7e90bbcb4887ad2a47d60658f75bc9d5d07e8c418ef979a0077617e": 1,
+    "f79ea5e8f410426030c68915c4bbd3a7cc819fa567a122136acda6fa32d46ad6": 1
   },
   "packages/sandbox/sandbox-windows-acl/src/acl-skill.ts": {
     "05f1d027bbce137339dd70d494cf698171e21ec159d29c187047d0c13fd97431": 1,
@@ -6251,15 +6261,16 @@
     "dfa004fc5565865d890cd9b81011f0cd218d99d82b9e7ca0c387c57896cf3537": 1
   },
   "packages/workspace/workspace/src/index.ts": {
-    "0d5330b153e8ed18ba802e90d43453fd1ff49b0ed043e7535605cb9bc94d79d4": 1,
     "0ee44f5eafaa44e5868c9e2c1f093c9268843373878358674fe4d0d6ad433069": 1,
     "1983f606321d5c1e5d62f9a710e7dfcba68459f215c190d1ef3effdb00bad674": 1,
     "1bb80529d192f313e6847f5d9ca8b49e42c0e165408f01b33bc609e844f8a0fd": 1,
     "2bbe94227f13bb65f7cec1cb051460001f0a44ae83e5dedeb160e7fa6dc77531": 1,
+    "2d4f5a96798d06fab4b0881ea958f876e1fa229e5e2b640deed9f89d34bd9607": 1,
     "3ca2efb349971c77e53f0b9d92f0be765b742b019fb49b9d11e86c7ea7226c22": 1,
     "3f293661a542215fd11ffc3b2f2766871a4aa56c91686d61b3f017a69c8704ea": 1,
     "44b5af404ef65a2e6a0127d64cab4ff7e5d0c60d2da87ab548d65937fd28adfa": 1,
     "5ce2b7b2ae5a8e32f1f2d67a68b7e678a62e914382e8bbc5021975c041979739": 1,
+    "5f7cb6ded28d0bcb4d83528894b0aa1f9a169d6eef3dbd52fcd9cfaabaee5271": 1,
     "69fe745375d119a8a90c9b08e1003bc9a500f73986769f51e85bb086675e0ff9": 2,
     "6c94a0609e74ad728b852277aebf05fc314978eb5ecf9606cd40d6b878673585": 1,
     "70a1e201d244f7e84ba02196bdc4a8ef2858b297d284fe57bd82733a94c8e860": 1,
@@ -6271,7 +6282,6 @@
     "b1fe3c179a554d6fc72c2a7807ca4ecaf9fdfb96e8fa11026472bd354f63d6e8": 1,
     "d7c13df5797f8cfed0be8ada2338d9ed35f7984f88843889dfac4fd954f6acab": 1,
     "db0b8c667edc56d0383f2570c315746c8ae6b5b3ecf5ef738aa3300945880149": 1,
-    "e0c7ab039b4713d9dd05256df592a7e20ce408b35579c588186bb98352fb674d": 1,
     "f9449535a1b47594356755f4d2f4e10c3c9c260829ced59d7034115212d3fb4a": 1
   },
   "packages/workspace/workspace/src/paths.ts": {

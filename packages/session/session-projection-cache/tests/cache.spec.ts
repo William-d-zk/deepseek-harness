@@ -865,11 +865,11 @@ describe('SessionProjectionCache drop face', () => {
     await cache.forget(doomed)
 
     // Gone from both faces and from the medium: the document no longer exists.
-    expect(cache.cachedSnapshot(doomedSession.header)).toBeUndefined()
+    expect(cache.checkpointRowsForHeader(doomedSession.header)).toBeUndefined()
     expect(await storedRecord(root, doomed)).toBeUndefined()
     expect(existsSync(recordPath(root, doomed))).toBe(false)
     // The sibling's row is untouched.
-    expect(cache.cachedSnapshot(keptSession.header)).toBeDefined()
+    expect(cache.checkpointRowsForHeader(keptSession.header)).toBeDefined()
     expect(await storedRows(root, kept)).toBeDefined()
     expect(deleted).toEqual(['doomed'])
 
@@ -877,7 +877,7 @@ describe('SessionProjectionCache drop face', () => {
     await expect(cache.forget(doomed)).resolves.toBeUndefined()
     await expect(cache.forget(brandString<SessionId>('never-cached'))).resolves.toBeUndefined()
     expect(deleted).toEqual(['doomed'])
-    expect(cache.cachedSnapshot(keptSession.header)).toBeDefined()
+    expect(cache.checkpointRowsForHeader(keptSession.header)).toBeDefined()
   })
 
   it('drops the write-behind bookkeeping, so no armed trigger writes the row back', async () => {
@@ -896,7 +896,7 @@ describe('SessionProjectionCache drop face', () => {
     // The disarmed trigger never fired, so the row the deletion dropped stays dropped.
     expect(write).not.toHaveBeenCalled()
     expect(await storedRecord(root, id)).toBeUndefined()
-    expect(cache.cachedSnapshot(session.header)).toBeUndefined()
+    expect(cache.checkpointRowsForHeader(session.header)).toBeUndefined()
 
     // A clean session (dirty entry kept by markClean, no timer) is dropped too,
     // and a sibling's armed write-behind survives the drop.
