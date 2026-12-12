@@ -2892,5 +2892,4 @@ describe('Policy workflows', () => {
     expect(serialized).not.toContain('CHECK_TOKEN')
     expect(serialized).not.toMatch(/"(?:permission-)?checks":/u)
   })
->>>>>>> origin/master
 })

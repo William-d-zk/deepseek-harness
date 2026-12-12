@@ -331,6 +331,21 @@ checkpointRowsFor(data: ReadonlySessionData): CheckpointRows | undefined
 checkpointRowsForHeader(header: SessionHeader, options?: CachedSnapshotOptions): CheckpointRows | undefined
 
 /**
+ * Drop one session's stored record and its write-behind bookkeeping, so a
+ * session deleted on the Host leaves no cache document behind and no armed
+ * trigger writes one back. The removal runs on the domain write chain like
+ * every other mutation here — durability first, then memory — and the
+ * bookkeeping is dropped synchronously before it, so a pending interval
+ * trigger cannot queue a replacement write while the removal is in flight.
+ * An id this cache does not hold is a no-op, and other sessions' rows are
+ * untouched. NOT fail-soft — a caller whose own work already concluded
+ * contains the rejection.
+ * @param id - the session whose cached record is dropped.
+ * @returns resolution after the domain applied the removal durably.
+ */
+async forget(id: SessionId): Promise<void>
+
+/**
  * Durably checkpoint one live session NOW (all mandatory points call
  * this; tests and carriers may too). The state cut is read from
  * `sessionData` at this boundary: one row per key with a `stateVersion`,
@@ -348,7 +363,7 @@ checkpointRowsForHeader(header: SessionHeader, options?: CachedSnapshotOptions):
 async write(session: Session): Promise<void>
 ```
 
-Types: [ReadonlySessionData](session.zh.md) · [Session](session.zh.md) · [SessionHeader](persistence.zh.md)
+Types: [ReadonlySessionData](session.zh.md) · [Session](session.zh.md) · [SessionHeader](persistence.zh.md) · [SessionId](core.zh.md)
 
 Source: [`packages/session/session-projection-cache/src/index.ts`](../../packages/session/session-projection-cache/src/index.ts)
 

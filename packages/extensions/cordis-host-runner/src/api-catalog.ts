@@ -4672,16 +4672,16 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'the record\'s rows, or `undefined` when no record exists or its identity differs.',
       },
       {
-        signature: 'async write(session: Session): Promise<void>',
-        description: 'Durably checkpoint one live session NOW (all mandatory points call this; tests and carriers may too). The state cut is read from `sessionData` at this boundary: one row per key with a `stateVersion`, released generations with a cell for this Session included, each `val` a detached structured clone of the live state (plain JSON by the unit contract). A key stopped by a failed transition keeps its row at the seq it stopped at: the accepted prefix is exact up to there, so the zero-I/O read serves it; a read open that seeds from it and meets the same failure drops the seeded cell and refolds the key from `init`. Then the session\'s record is replaced on the domain\'s write chain. NOT fail-soft — callers on the fail-soft paths contain it.',
-        parameters: [{ name: 'session', description: 'the live session to checkpoint.' }],
-        returns: 'resolution after durability and event emission.',
-      },
-      {
         signature: 'async forget(id: SessionId): Promise<void>',
         description: 'Drop one session\'s stored record and its write-behind bookkeeping, so a session deleted on the Host leaves no cache document behind and no armed trigger writes one back. The removal runs on the domain write chain like every other mutation here — durability first, then memory — and the bookkeeping is dropped synchronously before it, so a pending interval trigger cannot queue a replacement write while the removal is in flight. An id this cache does not hold is a no-op, and other sessions\' rows are untouched. NOT fail-soft — a caller whose own work already concluded contains the rejection.',
         parameters: [{ name: 'id', description: 'the session whose cached record is dropped.' }],
         returns: 'resolution after the domain applied the removal durably.',
+      },
+      {
+        signature: 'async write(session: Session): Promise<void>',
+        description: 'Durably checkpoint one live session NOW (all mandatory points call this; tests and carriers may too). The state cut is read from `sessionData` at this boundary: one row per key with a `stateVersion`, released generations with a cell for this Session included, each `val` a detached structured clone of the live state (plain JSON by the unit contract). A key stopped by a failed transition keeps its row at the seq it stopped at: the accepted prefix is exact up to there, so the zero-I/O read serves it; a read open that seeds from it and meets the same failure drops the seeded cell and refolds the key from `init`. Then the session\'s record is replaced on the domain\'s write chain. NOT fail-soft — callers on the fail-soft paths contain it.',
+        parameters: [{ name: 'session', description: 'the live session to checkpoint.' }],
+        returns: 'resolution after durability and event emission.',
       },
     ],
   },

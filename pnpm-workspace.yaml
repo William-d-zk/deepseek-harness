@@ -36,6 +36,18 @@ overrides:
   react: '19.2.8'
   react-dom: '19.2.8'
   '@types/react': '^19.2.17'
+  # The pi family is pinned at the version the upstream lockfile qualifies and
+  # the shipped patch targets: the caret would otherwise drift onto a newer
+  # release within hours and strand the patch (ERR_PNPM_UNUSED_PATCH). An
+  # upstream bump of these lines resurfaces here as an explicit conflict.
+  '@earendil-works/pi-ai': '1.9.0'
+  '@earendil-works/pi-agent-core': '1.9.0'
+  '@earendil-works/pi-coding-agent': '1.9.0'
+  '@earendil-works/pi-codemode': '1.9.0'
+  '@earendil-works/pi-mcp': '1.9.0'
+  '@earendil-works/pi-tui': '1.9.0'
+  '@earendil-works/pi-schema': '1.9.0'
+  '@earendil-works/pi-telemetry': '1.9.0'
   # The 6.x line is pinned project-wide (see the comment above); the
   # peerDependencyRules entry alone does not constrain non-peer dependents
   # (eslint-plugin-sonarjs declares typescript >=5 and pnpm resolved 7.x,
