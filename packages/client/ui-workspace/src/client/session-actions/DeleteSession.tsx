@@ -7,6 +7,9 @@
  * confirmed, and a running Session is deleted only by a confirmation that says
  * it stops that work first.
  */
+// The row, action, and dialog closures capture session-scoped state, not
+// per-render allocations on a hot path.
+/* oxlint-disable react-perf/jsx-no-new-function-as-prop */
 import { useState } from 'react'
 import {
   Button, IconTrashOutlineRegular, MenuItemButton, Modal, Tooltip,

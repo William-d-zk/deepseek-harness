@@ -609,7 +609,7 @@ export interface QuestionInjected {
    * cancellation the composer bar's Stop button sends.
    * @returns cancellation settlement, or undefined once the Session scope is gone.
    */
-  stopRun(): Promise<void> | undefined
+  stopRun: () => Promise<void> | undefined
 }
 
 /**

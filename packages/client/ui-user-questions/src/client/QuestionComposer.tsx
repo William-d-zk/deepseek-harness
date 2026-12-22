@@ -247,7 +247,6 @@ function InlineAnswerRow({ custom, selectedCount, multiSelect, locked, onChange,
  * @returns The question flow, or the intent's own surface, for this request.
  */
 export function QuestionComposer(props: QuestionComposerProps) {
-  const { stopRun } = props
   const question = props.matched
   const review = useMemo(() => planReviewOf(question.questions), [question])
   return review === undefined
@@ -259,7 +258,7 @@ export function QuestionComposer(props: QuestionComposerProps) {
         useStore={props.useStore}
         useQuestionCard={props.useQuestionCard}
         actions={props.actions}
-        stopRun={stopRun}
+        stopRun={props.stopRun}
         appendToDraft={props.appendToDraft}
       />
     )
