@@ -198,7 +198,6 @@
   -webkit-app-region: no-drag;
 }
 
-packages/client/ui-sidebar-browser/src/client/view/Browser.module.css
 .start {
   display: flex;
   flex: 1 1 auto;

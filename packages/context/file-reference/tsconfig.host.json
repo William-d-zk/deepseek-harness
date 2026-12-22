@@ -17,6 +17,9 @@
     },
     {
       "path": "../../typert/protocol"
+    },
+    {
+      "path": "../../api/remote-access/tsconfig.host.json"
     }
   ]
 }

@@ -262,6 +262,22 @@ export interface Config {
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-api-job-controller -->
 
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-api-remote-access -->
+<a id="deepseek-aidsh-api-remote-access"></a>
+
+## `@deepseek-ai/dsh-api-remote-access`
+
+- `source`: [`packages/api/remote-access/src/index.ts`](../packages/api/remote-access/src/index.ts)
+
+```ts config-catalog
+/** Host integrations replaceable by direct unit tests. */
+export interface RemoteAccessInternals {
+  /** Login-account reader for the dispatch being served; defaults to the connection account context. */
+  readonly currentAccount?: () => string | null
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-api-remote-access -->
+
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-api-session-controller -->
 <a id="deepseek-aidsh-api-session-controller"></a>
 
@@ -277,6 +293,19 @@ export interface Config {
   readonly nativeOpen?: never
   /** Positive integral milliseconds of list work before yielding between complete rows. */
   readonly listWorkSliceMs?: number
+  /**
+   * Serve the desktop handoff verbs (`openWorkspacePath`,
+   * `workspacePathApplications`, and the capability probes that drive their
+   * browser affordances). Deployments without a serving desktop on the
+   * caller's side of the wire set false. Default: true.
+   */
+  readonly openWorkspacePath?: boolean
+  /**
+   * Serve `initializeDefaultModel`, the host-level default-model write.
+   * Multi-tenant deployments set false: one caller's write selects for every
+   * session created later. Default: true.
+   */
+  readonly initializeDefaultModel?: boolean
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-api-session-controller -->
@@ -289,10 +318,17 @@ export interface Config {
 - `source`: [`packages/api/settings-controller/src/index.ts`](../packages/api/settings-controller/src/index.ts)
 
 ```ts config-catalog
-/** Host integrations replaceable by direct unit tests. */
-export interface SettingsControllerInternals {
-  /** Host text-editor integration used to open the settings document. */
-  readonly openTextFile?: (path: string, signal: AbortSignal) => Promise<void>
+/** Deployment policy switches forwarded to the mounted controllers. */
+export interface Config extends ModelControllerConfig {}
+
+/**
+ * Deployment policy face the controller reads. Multi-tenant deployments set
+ * `initializeDefaultModel` false: one caller's write selects for every session
+ * created later.
+ */
+export interface ModelControllerConfig {
+  /** Serve `models/initializeDefaultModel`, the host-level default-model write. Default: true. */
+  readonly initializeDefaultModel: boolean
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-api-settings-controller -->
@@ -380,6 +416,13 @@ export interface Config {
 export interface Config {
   /** Override platform desktop-opener detection for `desktopFiles`. */
   readonly nativeOpen?: boolean
+  /**
+   * Serve the desktop handoff verbs (`desktopFiles/open`, `applications`, and
+   * the capability probes that drive their browser affordances). Deployments
+   * without a serving desktop on the caller's side of the wire set false.
+   * Default: true.
+   */
+  readonly openWorkspacePath?: boolean
   /**
    * Inclusive byte cap on one page's text and on one byte window.
    *
@@ -471,6 +514,11 @@ export interface Config {
   dshHome?: string
   /** Maximum encoded bytes accepted for one submitted image. Default: 50 MiB. */
   maxImageBytes?: number
+  /**
+   * Maximum accepted bytes for one submitted (non-image) file, enforced while
+   * the upload streams so an oversized upload persists nothing. Default: 64 MiB.
+   */
+  maxFileBytes?: number
   /** Maximum image count accepted in one submitted message. Default: 20. */
   maxImagesPerMessage?: number
   /** Maximum aggregate encoded image bytes accepted in one submitted message. Default: 200 MiB. */
@@ -3812,6 +3860,22 @@ export interface Config {
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-otel -->
 
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-page-feedback -->
+<a id="deepseek-aidsh-page-feedback"></a>
+
+## `@deepseek-ai/dsh-page-feedback`
+
+- `source`: [`packages/feedback/page-feedback/src/index.ts`](../packages/feedback/page-feedback/src/index.ts)
+
+```ts config-catalog
+/** Configuration of the page-feedback plugin. */
+export interface Config {
+  /** SQLite database path; defaults to `~/.dsh/feedback-page.db`. */
+  dbPath?: string
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-page-feedback -->
+
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-permission-presets -->
 <a id="deepseek-aidsh-permission-presets"></a>
 
@@ -4248,6 +4312,14 @@ export interface Config {
   runnerFailureSignatures?: string[]
   /** Positive timeout for each functional probe; zero would mean unbounded to Node. */
   probeTimeoutMs?: number
+  /**
+   * Extra read-only roots a read-confined execution (a policy carrying
+   * `readRoots`) still needs beyond the built-in system list — e.g. a
+   * user-local toolchain prefix the confined commands execute from. Ignored
+   * when the policy carries no `readRoots` (whole-root read stands). Absolute
+   * execution-world paths, canonicalized once at load.
+   */
+  additionalReadOnlyRoots?: string[]
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-sandbox-local -->
@@ -4287,6 +4359,25 @@ export interface Config {
    * `read-only`. Windows process confinement ignores them; harness file tools honor them.
    */
   additionalWritableRoots?: string[]
+  /**
+   * Levels to walk UP from a calling session's cwd to its workspace-write
+   * root (default 0 = the cwd itself). A multi-tenant deployment whose
+   * sessions live at `<root>/<tenant>/work/<item>` names 2 to make the whole
+   * tenant tree the writable (and, with `readOnlyRoots`, readable) boundary.
+   * Walking stops at the filesystem root; the fallback root for agentless
+   * calls is never walked.
+   */
+  workspaceAncestorLevels?: number
+  /**
+   * Extra read-only roots for confined process runners (default: none
+   * configured = the runners' historical whole-root read). A NON-EMPTY list
+   * switches every resolved policy into read-isolation mode: the runners'
+   * read allow-list becomes these roots plus each policy's writable roots
+   * (writable implies readable), and everything else — other tenants' data,
+   * session logs, credential files — is unreadable to confined executions.
+   * Absolute execution-world paths.
+   */
+  readOnlyRoots?: string[]
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-sandbox-policy -->
@@ -4434,7 +4525,7 @@ export interface Config {
 
 ## `@deepseek-ai/dsh-session-log-export`
 
-- `inject`: `commands` · `connection`
+- `inject`: `commands` · `connection` · `remoteAccess`
 - `source`: [`packages/session-query/session-log-export/src/index.ts`](../packages/session-query/session-log-export/src/index.ts)
 
 ```ts config-catalog
@@ -6589,7 +6680,6 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 | --- | --- | --- |
 | `@deepseek-ai/dsh-acp-app` | `cmdlineArgs` | [`packages/bundle/acp-app/src/index.ts`](../packages/bundle/acp-app/src/index.ts) |
 | `@deepseek-ai/dsh-agent` | `sessionProjections` | [`packages/core/agent/src/index.ts`](../packages/core/agent/src/index.ts) |
-| `@deepseek-ai/dsh-api-remote-access` | — | [`packages/api/remote-access/src/index.ts`](../packages/api/remote-access/src/index.ts) |
 | `@deepseek-ai/dsh-api-remotes` | `typertGateway` | [`packages/api/remotes/src/index.ts`](../packages/api/remotes/src/index.ts) |
 | `@deepseek-ai/dsh-authorization` | `credentials` | [`packages/credentials/authorization/src/index.ts`](../packages/credentials/authorization/src/index.ts) |
 | `@deepseek-ai/dsh-browser-use` | — | [`packages/browser-use/browser-use/src/index.ts`](../packages/browser-use/browser-use/src/index.ts) |
