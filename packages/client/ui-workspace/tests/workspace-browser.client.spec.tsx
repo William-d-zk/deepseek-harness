@@ -2951,7 +2951,7 @@ describe('Sidebar header actions', () => {
     expect(slots.rendered).not.toContain('sidebar.workspaces.header.action')
     // The label, the search seat, the cluster of the two buttons the header always had, and the add menu's root.
     expect(tags()).toEqual(['span', 'div', 'div', 'span'])
-    expect(buttons()).toEqual(['搜索会话', '视图选项', '添加工作区'])
+    expect(buttons()).toEqual(['搜索会话', '视图选项', '选择工作区'])
     expect(cluster().childElementCount).toBe(2)
     expect(header().querySelector('[style*="workspace-header-action-count"]')).toBeNull()
     // An entry that registers adds one element to the header; when it unregisters, the header is as it was.
@@ -2967,12 +2967,12 @@ describe('Sidebar header actions', () => {
     const slots = withAction()
     mount({ renderSlot: slots.renderSlot, useHeaderActionCount: counted(2) })
     // The actions follow the add button in the layout and in the focus order.
-    expect(buttons()).toEqual(['搜索会话', '视图选项', '添加工作区', 'Add from elsewhere'])
+    expect(buttons()).toEqual(['搜索会话', '视图选项', '选择工作区', 'Add from elsewhere'])
     // They have a cluster of their own, the element after the one that ends with the add button, which is told
     // how many buttons it holds.
     const list = slots.action().parentElement!
     expect(list.previousElementSibling).toBe(cluster())
-    expect(cluster().lastElementChild).toBe(screen.getByRole('button', { name: '添加工作区' }))
+    expect(cluster().lastElementChild).toBe(screen.getByRole('button', { name: '选择工作区' }))
     expect(list.style.getPropertyValue('--workspace-header-action-count')).toBe('2')
     expect(slots.owners.at(-1)).toMatchObject({ busy: false })
     // The expanded search hides both clusters, which takes their controls out of the focus order.
@@ -2995,7 +2995,7 @@ describe('Sidebar header actions', () => {
     // The region is busy as while it adopts a pick of its own: the action is disabled, and so is the add command.
     await waitFor(() => { expect(slots.action().disabled).toBe(true) })
     expect(b.controls.state.getSnapshot().directoryBusy).toBe(true)
-    fireEvent.click(screen.getByRole('button', { name: '添加工作区' }))
+    fireEvent.click(screen.getByRole('button', { name: '选择工作区' }))
     expect(screen.queryByTestId('directory-flow')).toBeNull()
 
     await act(async () => { answer(created); await Promise.resolve() })
@@ -3010,7 +3010,7 @@ describe('Sidebar header actions', () => {
   it('disables an action while the directory flow is open', async () => {
     const slots = withAction()
     mount({ renderSlot: slots.renderSlot, useHeaderActionCount: counted(1) })
-    fireEvent.click(screen.getByRole('button', { name: '添加工作区' }))
+    fireEvent.click(screen.getByRole('button', { name: '选择工作区' }))
     expect(screen.getByTestId('directory-flow')).toBeTruthy()
     // One interaction that adds a workspace at a time: the flow may be a system chooser, which leaves the page usable.
     await waitFor(() => { expect(slots.action().disabled).toBe(true) })
@@ -3056,7 +3056,7 @@ describe('Sidebar header actions', () => {
   it('refuses a request while the directory flow is open, and leaves the flow open', async () => {
     const slots = withAction()
     const b = mount({ renderSlot: slots.renderSlot, useHeaderActionCount: counted(1) })
-    fireEvent.click(screen.getByRole('button', { name: '添加工作区' }))
+    fireEvent.click(screen.getByRole('button', { name: '选择工作区' }))
     expect(screen.getByTestId('directory-flow')).toBeTruthy()
     // An action's own dialog can ask although the action's button is disabled.
     let outcome!: Promise<boolean>
@@ -3089,7 +3089,7 @@ describe('Sidebar header actions', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
 
     // A failure of the directory flow, of its interaction or of the adoption of its pick, still offers the retry.
-    fireEvent.click(screen.getByRole('button', { name: '添加工作区' }))
+    fireEvent.click(screen.getByRole('button', { name: '选择工作区' }))
     fireEvent.click(screen.getByRole('button', { name: 'Fail flow' }))
     expect(within(screen.getByRole('dialog')).getByRole('alert').textContent).toBe('the chooser is missing')
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: '重新选择' }))
@@ -3127,6 +3127,6 @@ describe('Sidebar header actions', () => {
     mount({ renderSlot: slots.renderSlot, wide: false, useHeaderActionCount: counted(1) })
     expect(slots.rendered).not.toContain('sidebar.workspaces.header.action')
     expect(markup()).toBe(before)
-    expect(buttons()).toEqual(['添加工作区'])
+    expect(buttons()).toEqual(['选择工作区'])
   })
 })

@@ -100,6 +100,14 @@ fork 策略（工具链钉版、推送时机等）由所有者决定：演练完
 - **上游大迁移把 fork 增量连锅端走时**（desktop-open→workspace-files、model catalog→settings-controller、fileReferences→seam 自持）：先梳理 fork 相对 merge-base 的增量清单（`git diff $MB HEAD --stat -- <pkg>`），裁决"跟随迁移 + fork 增量迁到新家"还是保留旧位；per-method 部署开关要给新家补 `static Config`（schemastery 的 `z<Config>`，config-catalog 扫描惯例）+ 新错误码登记到该包 types 的 `RemoteErrorDetailsMap` merge + 升级指南（docs/upgrade-guide/v<root-version>/）。
 - **hygiene 的上游新门禁会扫到 fork 的跨仓 workspace 与本地脚本**：`verify-typescript-compiler` 沿 pnpm-workspace.yaml 的 globs 扫到 `../dsh-chess` 的 manifest——gate 里过滤 `..` 开头的 pattern（rescope-vendor GENERIC_SKIPS 同精神）；fork 本地脚本里裸 `tsc`/`'tsc'` 字面量（含 spawnStage 的 stage 名）都要改走 `resolveCommandCompiler`+`implementationArgs`；`verify-no-nested-ternary` 的新发现（上游文件移动到新路径）手工迁移 baseline 条目（hash 是结构 hash，路径变 hash 不变），`--prune` 只退役真正消失的。
 
+0.3.0-rc.4 的五条（2026-12-23 合并后复核，rc.1 各条继续成立；残余 = `client-bundle-chunk-deps` ×2、`client-bundle-purity` TMPDIR、`plugin-manager` ×1——zstd 与 plugin-manager 第二用例本轮通过，属基线内并行抖动；另两个新增失败族是 fork 产品文案与上游测试断言的分歧，已把 workspace-browser 与 conversation skeleton 的断言 fork 化）：
+
+- **vitest 5 的 `bench` 是 `it` 上 getter-only 保留名**：fixture 键撞它时整个 spec 文件全部用例挂（`Cannot set property bench of function() … which has only a getter`）。fork 早已把 sessions-service 的 fixture 从 `bench` 改名 `world`（vitest 5 兼容），合并对这类文件取上游侧会把保留名带回来，只在测试阶段暴露。取上游侧 spec 前先 grep 文件里的 `extend<{ bench`，改回 fork 名再提交；`benches` 这类带 s 的局部变量不受影响。
+- **modify/delete 型冲突的标记带路径后缀**（`>>>>>>> origin/master:<path>`）：按无路径标记做子串匹配的脚本会把路径尾巴留成独立行——在 CSS 里表现为 lightningcss 的 `Unexpected token Delim('/')`，要等 bundle 阶段才炸。收尾冲突标记扫描必须含 `*.css`，用行首模式 `^<{7}|^={7}$|^>{7}` 而不是裸字符串 grep。
+- **constraints 报"no package.json"的目录先验证挪组再删**：rc.2→rc.4 上游把 CUA 全家从 `packages/experimental/` 挪到新组 `packages/computer-use/`（包名不变，manifest 引用全有效），workflow/ralph 线才是真删除（#10511）。`git ls-tree origin/master -- <dir>` 为空才清产物残留；挪位包的 `lib/` 产物目录会留在旧路径绊住 `check-workspace-constraints`，逐轮跑到收敛。
+- **上游 solution-only tsconfig 重构吃掉 fork 的 leaf 引用增量**：fork 的 `file-reference` 引用 `api/remote-access`（账户访问控制），上游把该包 tsconfig 重构成 solution 根 + face leaf 后引用丢失，host 编译以 TS6059/TS6307 暴露——把引用补进重构后的 `tsconfig.host.json` leaf。
+- **pi 钉版按设计显式浮出**：上游把 pi 家族 bump 到 1.10.0 并换 patch，fork overrides 里的 1.9.0 行在 install 时以 `ERR_PNPM_UNUSED_PATCH` 浮出，直接改版本号跟随即可（机制如 rc.1 所记正常工作）。
+
 0.3.0-rc.1 的五条（2026-12-13 合并后复核，0.2.3-alpha.4 各条继续成立，残余 6 用例与 alpha.4 基线完全一致、零新增 = `plugin-manager` ×2、`generation.spec.ts` zstd、`client-bundle-purity` TMPDIR、`client-bundle-chunk-deps` ×2）：
 
 - **patch 落后于 registry 漂移报 `ERR_PNPM_UNUSED_PATCH`**：上游 lockfile 锁的 `@earendil-works/pi-ai@1.9.0` 在合并数天后被 1.10.0 取代，lockfile 重建按 specifier `^1.9.0` 重新解析漂到 1.10.0，patch 只声明针对 1.9.0。修法＝workspace `overrides` 把 pi 家族钉在上游锁定的精确版本（与 oxlint 钉版同精神，上游 bump 以冲突显式浮出）；本机没有上游依赖的 `minimumReleaseAge` 机制，caret specifier 必漂。
