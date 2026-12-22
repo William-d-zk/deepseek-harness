@@ -77,7 +77,10 @@ readlink packages/client/ui-agent-preset/node_modules/react   # 应指向本仓 
 ```sh
 node_modules/.bin/tsx scripts/gen-third-party-notices.ts   # lockfile/manifest 变动后确认通知文件无漂移
 pnpm run build                                             # hygiene 的 publint 会校验 tsdown 产物（gateway ./client 拆 node/browser 后必建）
-pnpm run hygiene                                           # lockfile 一致时可直接跑；21 项左右应全绿
+pnpm run hygiene                                           # lockfile 一致时可直接跑；34 项左右应全绿
+pnpm run lint                                              # 不在 hygiene 里；oxlint 1.82 的类型感知规则只扫 fork 侧，大合并后必跑
+pnpm run duplication                                       # 不在 hygiene 里；上游两目录并存/挪组的孪生文件会浮出 clone
+pnpm run doc-sync                                          # 不在 hygiene 里；gen 产物与侧车重录后的文档门禁
 env -u CI pnpm run test                                     # 全量单测；负载下少量 watcher/超时类用例会抖，单独复跑确认为准
 git push fork-ssh Alioth                                    # pre-push 钩子会跑 typecheck，lockfile 一致时可通过，不要用 LEFTHOOK=0 绕过
 timeout 25 git ls-remote fork refs/heads/Alioth             # 内网镜像只读但会自 GitHub 拉取，约 10 分钟内跟上
