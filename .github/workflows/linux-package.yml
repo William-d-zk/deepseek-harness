@@ -106,7 +106,7 @@ jobs:
           dest: ${{ runner.temp }}/linux-pnpm-${{ github.run_id }}-${{ github.run_attempt }}
       - uses: actions/setup-node@v7.0.0
         with:
-          node-version: '^24.22.3'
+          node-version: '26'
       - name: Validate selected source and adapter support
         run: >-
           node -e "const fs=require('node:fs'); const ref=process.env.PACKAGE_SOURCE_REF;
@@ -176,7 +176,7 @@ jobs:
           dest: ${{ runner.temp }}/archive-pnpm-${{ github.run_id }}-${{ github.run_attempt }}
       - uses: actions/setup-node@v7.0.0
         with:
-          node-version: '^24.22.3'
+          node-version: '26'
       - run: pnpm install --frozen-lockfile
         working-directory: artifact-archiver
       - name: Verify original inventory

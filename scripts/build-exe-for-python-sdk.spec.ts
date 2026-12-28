@@ -111,7 +111,7 @@ describe('Python runtime executable builder CLI', () => {
       "if (command !== 'verify-runtime-closure') process.exit(31)",
       '',
     ].join('\n'))
-    const result = run({ npm_execpath: entrypoint, DSH_SKIP_CUA_HELPER_BUILD: undefined }, '--targets=node24-macos-arm64', ...flags)
+    const result = run({ npm_execpath: entrypoint, DSH_SKIP_CUA_HELPER_BUILD: undefined }, '--targets=node26-macos-arm64', ...flags)
     expect(result.error).toBeUndefined()
     expect(result.signal).toBeNull()
     expect(result.stderr).toContain('build failed (exit code 31)')

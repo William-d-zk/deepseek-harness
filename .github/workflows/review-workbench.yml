@@ -107,7 +107,7 @@ jobs:
           git -C objects.git diff --no-renames --name-only -z "$base" "$head" -- > "$RUNNER_TEMP/paths"
       - uses: actions/setup-node@v7.0.0
         with:
-          node-version: '^24.22.3'
+          node-version: '26'
           package-manager-cache: false
       - name: Create a read-only token for the review rules
         id: policy-token
@@ -192,7 +192,7 @@ jobs:
           package_json_file: candidate/package.json
       - uses: actions/setup-node@v7.0.0
         with:
-          node-version: '^24.22.3'
+          node-version: '26'
           package-manager-cache: false
       - name: Install generator dependencies
         working-directory: candidate
@@ -247,7 +247,7 @@ jobs:
       - uses: pnpm/action-setup@v5.0.0
       - uses: actions/setup-node@v7.0.0
         with:
-          node-version: '^24.22.3'
+          node-version: '26'
           package-manager-cache: false
       - name: Install publisher dependencies
         run: pnpm --filter @deepseek-ai/dsh-review-workbench --fail-if-no-match install --prod --frozen-lockfile --ignore-scripts

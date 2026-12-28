@@ -134,7 +134,7 @@ jobs:
         if: steps.target.outputs.found == 'true' && steps.target.outputs.draft == 'false'
         uses: actions/setup-node@v7.0.0
         with:
-          node-version: '^24.22.3'
+          node-version: '26'
           package-manager-cache: false
           token: ${{ steps.read-token.outputs.token }}
       - name: Evaluate review coverage

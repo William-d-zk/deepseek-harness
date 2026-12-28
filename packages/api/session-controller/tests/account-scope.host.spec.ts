@@ -87,7 +87,8 @@ describe('SessionController account scope', () => {
     await expect(asAccount('u2', async () => {
       const frames: unknown[] = []
       for await (const frame of controller.searchStream({ query: 'anything' }, new AbortController().signal)) frames.push(frame)
-      return frames
+      // A terminal `done` frame always arrives; the account filter must leave no `matches` batch.
+      return frames.filter(frame => (frame as { type: string }).type !== 'done')
     })).resolves.toEqual([])
   })
 

@@ -1102,7 +1102,7 @@ jobs:
           # Pin the supported floor. Primary jobs track latest 24, which can be
           # this same release, so only this leg requests the build-backed gates.
           - node: '24.22.3'
-            name: node 24.22.3
+            name: node 26.22.3
             runner: ubuntu-latest
             gate_concurrency: '1'
             build: '1'

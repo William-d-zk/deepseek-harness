@@ -2426,7 +2426,7 @@ describe('Weighted approval machine workflow', () => {
       if: "steps.target.outputs.found == 'true' && steps.target.outputs.draft == 'false'",
       uses: 'actions/setup-node@v7.0.0',
       with: {
-        'node-version': '^24.22.3',
+        'node-version': '26',
         'package-manager-cache': false,
         token: readTokenExpression,
       },
@@ -3027,7 +3027,11 @@ describe('Policy workflows', () => {
     const targets = runtime.with.targets
     if (typeof targets !== 'string') throw new TypeError('CI Python must declare explicit runtime targets')
     expect(runtime.uses).toBe('./.github/workflows/build-exe-for-python-sdk.yml')
-    expect(runtime.with).toMatchObject({ targets: 'node26-linux-x64,node26-win-x64' })
+    // The merged workflow targets the fork's two runtime lanes on pull requests
+    // and the full platform set on base-branch pushes.
+    expect(runtime.with).toMatchObject({
+      targets: "${{ github.event_name == 'push' && 'node26-linux-x64,node26-linux-arm64,node26-macos-arm64,node26-macos-x64,node26-win-x64' || 'node26-linux-x64,node26-win-x64' }}",
+    })
     expect(Object.keys(ciWindows.jobs)).not.toContain('python-runtime')
     const builder = loadWorkflow('.github/workflows/build-exe-for-python-sdk.yml')
     if (!isRecord(builder.jobs)) throw new TypeError('Python runtime builder must define jobs')
