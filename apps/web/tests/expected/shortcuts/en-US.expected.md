@@ -19,8 +19,8 @@
         - button "Edit shortcut for Search sessions"
         - text: Search sessions Ctrl + Alt + K
       - listitem:
-        - button "Edit shortcut for Add workspace"
-        - text: Add workspace Ctrl + Alt + O
+        - button "Edit shortcut for Choose workspace"
+        - text: Choose workspace Ctrl + Alt + O
       - listitem:
         - button "Edit shortcut for Rename session"
         - text: Rename session Ctrl + Alt + G
@@ -54,6 +54,7 @@
       - listitem:
         - button "Edit shortcut for Close current page or window"
         - text: Close current page or window Ctrl + Alt + W
+      - listitem: Find in file Ctrl + F
       - listitem:
         - button "Edit shortcut for Toggle read/unread"
         - text: Toggle read/unread Ctrl + Shift + U

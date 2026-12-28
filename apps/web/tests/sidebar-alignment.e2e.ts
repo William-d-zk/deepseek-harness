@@ -146,7 +146,7 @@ describe('web e2e: sidebar search alignment and row action targets', () => {
   it('aligns the 32px expanded search with both edges of New session', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-sidebar-search-alignment'))
     const searchButton = page.getByRole('button', { name: 'Search sessions', exact: true })
-    const input = page.getByPlaceholder('Search session names', { exact: true })
+    const input = page.getByPlaceholder('Search sessions', { exact: true })
     const search = input.locator('..')
     const newSession = page.locator('button[class*="newSession"]')
     const measure = async () => {
@@ -164,7 +164,7 @@ describe('web e2e: sidebar search alignment and row action targets', () => {
       await expect.poll(async () => {
         const reference = await newSession.boundingBox()
         if (reference === null) throw new Error('New session has no layout box')
-        const controls = [searchButton, page.getByRole('button', { name: 'View options', exact: true }), page.getByRole('button', { name: 'Add workspace', exact: true })]
+        const controls = [searchButton, page.getByRole('button', { name: 'View options', exact: true }), page.getByRole('button', { name: 'Choose workspace', exact: true })]
         const boxes = await Promise.all(controls.map(control => control.boundingBox()))
         return boxes.map(box => box === null ? null : box.x + box.width - reference.x - reference.width)
       }).toEqual(Object.values(HEADER_ACTION_RIGHT_OFFSETS))
@@ -183,7 +183,7 @@ describe('web e2e: sidebar search alignment and row action targets', () => {
     expect(tripwire.warnings).toEqual([])
   })
 
-  it.each(['Search sessions', 'View options', 'Add workspace'])('keeps the %s tooltip visible across its full bounds', async (name) => {
+  it.each(['Search sessions', 'View options', 'Choose workspace'])('keeps the %s tooltip visible across its full bounds', async (name) => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-sidebar-toolbar-tooltip'))
     const trigger = page.getByRole('button', { name, exact: true })
     await trigger.hover()
@@ -214,7 +214,7 @@ describe('web e2e: sidebar search alignment and row action targets', () => {
         else element.setAttribute('style', originalStyle)
       }
     })
-    if (name === 'Add workspace') expect(bounds.outsideSidebar).toBe(true)
+    if (name === 'Choose workspace') expect(bounds.outsideSidebar).toBe(true)
     expect(bounds.hits).toEqual([true, true, true, true])
     await page.mouse.move(1000, 400)
     await tooltip.waitFor({ state: 'detached' })
@@ -298,13 +298,13 @@ describe('web e2e: sidebar search alignment and row action targets', () => {
     onTestFailed(() => saveFailureShot(page, `web-e2e-sidebar-rail-${entry}-${String(usedSearch)}`))
     if (usedSearch) {
       await page.getByRole('button', { name: 'Search sessions', exact: true }).click()
-      const input = page.getByPlaceholder('Search session names', { exact: true })
+      const input = page.getByPlaceholder('Search sessions', { exact: true })
       if (entry === 'toggle-with-query') await input.fill(sessionTitle)
       else await input.press('Escape')
     }
     await page.getByRole('button', { name: 'Collapse sidebar', exact: true }).click()
     await expect.poll(() => page.getByRole('button', { name: 'Account menu', exact: true }).getAttribute('data-collapsed')).toBe('true')
-    const add = page.getByRole('button', { name: 'Add workspace', exact: true })
+    const add = page.getByRole('button', { name: 'Choose workspace', exact: true })
     const samples = await add.evaluate(async (button, entry) => {
       const header = button.closest<HTMLElement>('[class*="sectionHeader"]')
       const root = header?.parentElement
@@ -352,7 +352,7 @@ describe('web e2e: sidebar search alignment and row action targets', () => {
       return {
         first, last: measure(), headerTransitions,
         sameHeader: root.querySelector('[class*="sectionHeader"]') === header,
-        sameAdd: root.querySelector('button[aria-label="Add workspace"]') === button,
+        sameAdd: root.querySelector('button[aria-label="Choose workspace"]') === button,
       }
     }, entry)
     expect(samples.headerTransitions).toEqual([])
@@ -364,7 +364,7 @@ describe('web e2e: sidebar search alignment and row action targets', () => {
     expect(samples.sameHeader).toBe(true)
     expect(samples.sameAdd).toBe(true)
     if (entry === 'search') {
-      await expect.poll(() => page.getByPlaceholder('Search session names', { exact: true })
+      await expect.poll(() => page.getByPlaceholder('Search sessions', { exact: true })
         .evaluate(element => element === document.activeElement)).toBe(true)
     }
     expect(tripwire.pageErrors).toEqual([])
@@ -376,7 +376,7 @@ describe('web e2e: sidebar search alignment and row action targets', () => {
     await page.getByRole('menuitem', { name: 'All conversations (show archived)', exact: true }).click()
     await expect.poll(() => page.locator('[data-row-key="session:sidebar-search-geometry"]').textContent()).toContain(archivedTitle)
     await page.getByRole('button', { name: 'Search sessions', exact: true }).click()
-    await page.getByPlaceholder('Search session names', { exact: true }).fill('Archived geometry')
+    await page.getByPlaceholder('Search sessions', { exact: true }).fill('Archived geometry')
     const row = page.getByRole('treeitem').filter({ hasText: archivedTitle })
     await row.hover()
     await row.getByRole('button', { name: 'Unarchive session', exact: true }).waitFor()
@@ -622,7 +622,7 @@ describe('web e2e: sidebar search alignment and row action targets', () => {
     const expanded = await row.getAttribute('aria-expanded')
     const menuButton = row.getByRole('button', { name: labels[0], exact: true })
     const menu = page.getByRole('menu')
-    const menuAction = kind === 'session' ? 'Pin session' : 'Rename'
+    const menuAction = kind === 'session' ? 'Pin session' : 'Edit workspace…'
     const first = metrics.actions[0]
     if (first === undefined) throw new Error('row has no menu trigger')
     for (const point of first.points.slice(0, 4)) {

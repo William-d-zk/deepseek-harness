@@ -3,20 +3,30 @@
 import type { Context } from '@deepseek-ai/cordis'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type { WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
+import type { EnvironmentId, WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
 import type { Workspace } from '@deepseek-ai/dsh-workspace'
 import {
+  EnvironmentResourcesInvalidError,
+  EnvironmentUnknownError,
   WorkspaceActiveSessionError,
   WorkspaceActiveSessionsError,
   WorkspaceArchivedSessionPinError,
   WorkspaceMoveInvalidError,
   WorkspaceOrderInvalidError,
+  WorkspaceSessionDeleteFailedError,
+  WorkspaceSessionDeleteOriginError,
+  WorkspaceSessionDeleteUnsupportedError,
+  WorkspaceSessionReleaseTimeoutError,
   WorkspaceUnknownSessionError,
 } from '@deepseek-ai/dsh-workspace'
 import { errorMessage } from '@deepseek-ai/dsh-error'
 import { RemoteError, remoteErrorOf } from '@deepseek-ai/dsh-typert-protocol'
-import { workspaceView } from './feed.ts'
+import { environmentView, workspaceView } from './feed.ts'
 import type {
+  EnvironmentResourcesCheckRequest,
+  EnvironmentResourcesCheckValue,
+  EnvironmentUpdateRequest,
+  EnvironmentValue,
   WorkspaceArchiveSessionRequest,
   WorkspaceArchiveValue,
   WorkspaceArchiveAllSessionsRequest,
@@ -55,10 +65,10 @@ export class WorkspaceCommands {
       try {
         const existing = await this.ctx.workspaceRegistry.resolveByPath(request.path)
         if (existing !== undefined) {
-          return { workspace: workspaceView(existing), created: false }
+          return { workspace: workspaceView(existing, this.ctx.workspaceRegistry.environments), created: false }
         }
         const workspace = await this.ctx.workspaceRegistry.create(request.path)
-        return { workspace: workspaceView(workspace), created: true }
+        return { workspace: workspaceView(workspace, this.ctx.workspaceRegistry.environments), created: true }
       } catch (error) {
         if (remoteErrorOf(error) !== undefined) throw error
         throw new RemoteError(
@@ -72,7 +82,7 @@ export class WorkspaceCommands {
   }
 
   /**
-   * Rename one Workspace after serializing title ownership checks.
+   * Rename one Workspace. Other Workspaces may hold the same title; a Workspace is identified by its id.
    * @param request - Workspace identity and proposed title.
    * @returns the updated Workspace projection.
    */
@@ -83,19 +93,54 @@ export class WorkspaceCommands {
     }
     return this.enqueue(async () => {
       const workspace = this.requireWorkspace(request.workspaceId)
-      if (title !== workspace.title) {
-        if (this.ctx.workspaceRegistry.list().some(candidate =>
-          candidate.id !== workspace.id && candidate.title === title)) {
-          throw new RemoteError(
-            'workspace/name-conflict',
-            `Workspace name '${title}' is already in use`,
-            { name: title },
-          )
-        }
-        await workspace.setTitle(title)
-      }
-      return { workspace: workspaceView(workspace) }
+      if (title !== workspace.title) await workspace.setTitle(title)
+      return { workspace: workspaceView(workspace, this.ctx.workspaceRegistry.environments) }
     })
+  }
+
+  /**
+   * Ask the registry which of the given resources are unavailable on this Host now. Reads the filesystem
+   * alone; no record changes.
+   * @param request - resources to check.
+   * @returns the unavailable ones, in the given order.
+   */
+  async checkResources(request: EnvironmentResourcesCheckRequest): Promise<EnvironmentResourcesCheckValue> {
+    return { unavailable: await this.ctx.workspaceRegistry.environments.unavailable(request.resources) }
+  }
+
+  /**
+   * Replace the resources of one saved environment with a complete list. No
+   * Session changes: one that follows the environment takes the new
+   * directories when its next turn starts.
+   * @param request - environment identity and the complete new resource list.
+   * @returns the stored environment after the change.
+   */
+  async updateEnvironment(request: EnvironmentUpdateRequest): Promise<EnvironmentValue> {
+    try {
+      const environment = await this.ctx.workspaceRegistry.environments.setResources(
+        brandString<EnvironmentId>(request.environmentId),
+        request.resources,
+      )
+      return { environment: environmentView(environment) }
+    } catch (error) {
+      if (error instanceof EnvironmentUnknownError) {
+        throw new RemoteError(
+          'workspace/environment-not-found',
+          `environment "${error.environmentId}" not found`,
+          { environmentId: error.environmentId },
+          { cause: error },
+        )
+      }
+      if (error instanceof EnvironmentResourcesInvalidError) {
+        throw new RemoteError(
+          'workspace/environment-resources-invalid',
+          error.message,
+          { resources: request.resources },
+          { cause: error },
+        )
+      }
+      throw error
+    }
   }
 
   /**
@@ -156,7 +201,7 @@ export class WorkspaceCommands {
         { cause: error },
       )
     }
-    return { workspace: workspaceView(workspace) }
+    return { workspace: workspaceView(workspace, this.ctx.workspaceRegistry.environments) }
   }
 
   /**
@@ -224,20 +269,18 @@ export class WorkspaceCommands {
 
   /**
    * Permanently delete one Session: its workspace accounting and its durable
-   * records. Without `stopActivity` a Session with running work is refused as
-   * `workspace/session-active` with the activity the registry's providers
-   * reported; with it, the providers stop that work as the records go.
+   * records. The registry stops the Session's running work (its own turn,
+   * subagents, background jobs, active schedules) as part of the removal;
+   * `stopActivity` is accepted for surface compatibility and does not change
+   * that behavior.
    * @param request - Session identity to delete and whether to stop its work.
    * @returns deletion confirmation after the records are gone.
    */
   async deleteSession(request: WorkspaceDeleteSessionRequest): Promise<WorkspaceDeleteSessionValue> {
     try {
-      await this.ctx.workspaceRegistry.deleteSession(
-        request.sessionId,
-        request.stopActivity === true ? { stopActivity: true } : {},
-      )
+      await this.ctx.workspaceRegistry.deleteSession(request.sessionId)
     } catch (error) {
-      this.rethrowSessionMutationFailure(error, request.sessionId)
+      this.rethrowSessionDeleteFailure(error, request.sessionId)
     }
     return { deleted: true }
   }
@@ -287,6 +330,46 @@ export class WorkspaceCommands {
         'workspace/session-active',
         error.message,
         { sessionId, activity: error.activity },
+        { cause: error },
+      )
+    }
+    throw error
+  }
+
+  /** Map one registry Session-deletion failure onto the stable remote error surface. */
+  private rethrowSessionDeleteFailure(error: unknown, sessionId: WorkspaceDeleteSessionRequest['sessionId']): never {
+    if (error instanceof WorkspaceUnknownSessionError) {
+      throw new RemoteError('session/not-found', error.message, { sessionId }, { cause: error })
+    }
+    if (error instanceof WorkspaceSessionDeleteOriginError) {
+      throw new RemoteError(
+        'workspace/session-delete-origin',
+        error.message,
+        { sessionId: error.sessionId },
+        { cause: error },
+      )
+    }
+    if (error instanceof WorkspaceSessionDeleteUnsupportedError) {
+      throw new RemoteError(
+        'workspace/session-delete-unsupported',
+        error.message,
+        { sessionId: error.sessionId },
+        { cause: error },
+      )
+    }
+    if (error instanceof WorkspaceSessionReleaseTimeoutError) {
+      throw new RemoteError(
+        'workspace/session-release-timeout',
+        error.message,
+        { sessionId: error.sessionId, sessionIds: error.sessionIds, timeoutMs: error.timeoutMs },
+        { cause: error },
+      )
+    }
+    if (error instanceof WorkspaceSessionDeleteFailedError) {
+      throw new RemoteError(
+        'workspace/session-delete-failed',
+        error.message,
+        { sessionId: error.sessionId, sessionIds: error.sessionIds },
         { cause: error },
       )
     }

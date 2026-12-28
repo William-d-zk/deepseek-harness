@@ -19,8 +19,8 @@
         - button "Edit shortcut for Search sessions"
         - text: Search sessions ⌥ ⌘ K
       - listitem:
-        - button "Edit shortcut for Add workspace"
-        - text: Add workspace ⌥ ⌘ O
+        - button "Edit shortcut for Choose workspace"
+        - text: Choose workspace ⌥ ⌘ O
       - listitem:
         - button "Edit shortcut for Rename session"
         - text: Rename session ⌥ ⌘ G
@@ -54,6 +54,7 @@
       - listitem:
         - button "Edit shortcut for Close current page or window"
         - text: Close current page or window ⌥ ⌘ W
+      - listitem: Find in file ⌘ F
       - listitem:
         - button "Edit shortcut for Toggle read/unread"
         - text: Toggle read/unread ⇧ ⌘ U

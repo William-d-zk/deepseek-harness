@@ -1,8 +1,8 @@
 /** Source-derived Remote contributions for Vitest suites that exercise plugin-owned mounts. */
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
-import { WorkspaceAnalyzer } from '../packages/typert/generator/src/analyzer.ts'
-import { FaceModelEmitter } from '../packages/typert/generator/src/emitter.ts'
+import { WorkspaceAnalyzer } from '../packages/typert/generator/src/compiler/analyzer.ts'
+import { FaceModelEmitter } from '../packages/typert/generator/src/emit/emitter.ts'
 
 /**
  * Resolve one package's Remote contribution from its Host sources, without reading or writing build output.

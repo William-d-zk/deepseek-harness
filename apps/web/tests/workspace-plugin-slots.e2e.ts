@@ -1,7 +1,7 @@
 // Web e2e scenarios: the two lists another package fills around a workspace, each with one occupant of a fixture
 // plugin that loads and unloads while the page is open.
 // - The sidebar header's action list: without an action the header holds the controls it has without the list; with
-//   one the action stands immediately after "Add workspace" in the form of the header's own buttons, the header fits
+//   one the action stands immediately after "Choose workspace" in the form of the header's own buttons, the header fits
 //   the sidebar's narrowest width, and the action adds a workspace for a directory the sidebar's own directory flow
 //   did not pick. An entry that renders nothing leaves the header as it is, and two actions take their room from
 //   the section's label.
@@ -21,7 +21,7 @@ import { newEnglishPage, saveFailureShot } from './support.ts'
 const FIXTURE = '@fixture/workspace-slots'
 
 /** The header's visible buttons while the fixture's action is registered, in layout order. */
-const WITH_ACTION = ['Search sessions', 'View options', 'Add workspace', 'Add fixture workspace']
+const WITH_ACTION = ['Search sessions', 'View options', 'Choose workspace', 'Add fixture workspace']
 
 /** The narrowest width the sidebar's resize handle allows, in CSS pixels. */
 const SIDEBAR_MIN_WIDTH = 264
@@ -124,7 +124,7 @@ describe('web e2e: lists another package fills around a workspace', () => {
     await page.setViewportSize({ width: 1280, height: 800 })
     tripwire = watchConsole(page)
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
-    await page.getByRole('button', { name: 'Add workspace', exact: true }).waitFor({ timeout: 60_000 })
+    await page.getByRole('button', { name: 'Choose workspace', exact: true }).waitFor({ timeout: 60_000 })
     await page.getByRole('button', { name: 'Choose workspace', exact: true })
       .getByText('Default workspace', { exact: true }).waitFor({ timeout: 60_000 })
   })
@@ -161,20 +161,20 @@ describe('web e2e: lists another package fills around a workspace', () => {
       .evaluate(frame => Number.parseFloat(getComputedStyle(frame).gridTemplateColumns)), SETTLE).toBe(SIDEBAR_MIN_WIDTH)
   }
 
-  it('stands a registered header action after Add workspace, and adds a workspace for the action\'s own directory', async () => {
+  it('stands a registered header action after Choose workspace, and adds a workspace for the action\'s own directory', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-workspace-header-action'))
-    const add = page.getByRole('button', { name: 'Add workspace', exact: true })
+    const add = page.getByRole('button', { name: 'Choose workspace', exact: true })
     const action = page.getByRole('button', { name: 'Add fixture workspace', exact: true })
     await expect.poll(async () => (await headerLayout(page)).buttons.length, SETTLE).toBe(3)
 
     // No action is registered: the header holds its three controls, and no element for the list.
     const plain = await headerLayout(page)
-    expect(plain.buttons.map(button => button.name)).toEqual(['Search sessions', 'View options', 'Add workspace'])
+    expect(plain.buttons.map(button => button.name)).toEqual(['Search sessions', 'View options', 'Choose workspace'])
     expect(await page.locator('[data-sidebar-workspace-header] [data-slot="sidebar.workspaces.header.action"]').count()).toBe(0)
     const plainChildren = await page.locator('[data-sidebar-workspace-header]').evaluate(header => header.children.length)
 
     // The plugin loads while the page is open. Its action is a plain button, which the header gives the size and
-    // form of its own buttons, 4px after "Add workspace", at the header's end.
+    // form of its own buttons, 4px after "Choose workspace", at the header's end.
     const unload = await loadFixture()
     await action.waitFor({ timeout: 30_000 })
     const marked = await headerLayout(page)
@@ -189,7 +189,7 @@ describe('web e2e: lists another package fills around a workspace', () => {
     expect(marked.buttons.slice(0, 3).map(button => button.left))
       .toEqual(plain.buttons.map(button => button.left - actionBox.width - 4))
     expect(marked.overflows).toBe(false)
-    // Tab reaches the action after "Add workspace". A page that is still starting moves the focus to its composer,
+    // Tab reaches the action after "Choose workspace". A page that is still starting moves the focus to its composer,
     // so the step is repeated until the focus stays.
     await expect.poll(async () => {
       await add.focus()
@@ -225,7 +225,8 @@ describe('web e2e: lists another package fills around a workspace', () => {
     await page.getByRole('treeitem').filter({ hasText: 'added-by-the-action' }).waitFor()
     // The fixture's mark starts the control's accessible name, so the control is found by its own label.
     await page.locator('button[aria-label="Choose workspace"]').getByText('added-by-the-action', { exact: true }).waitFor()
-    expect(scaffold.ctx.workspaceRegistry.list().map(workspace => workspace.path)).toContain(directory)
+    const registry = scaffold.ctx.workspaceRegistry
+    expect(registry.list().map(workspace => registry.environments.mainDirectory(workspace.defaultEnvironmentId))).toContain(directory)
 
     // A directory that does not exist fails in the header's folder-error dialog, which offers no retry for it.
     await page.evaluate((path) => {
@@ -244,7 +245,7 @@ describe('web e2e: lists another package fills around a workspace', () => {
     unload()
     await action.waitFor({ state: 'detached', timeout: 30_000 })
     const restored = await headerLayout(page)
-    expect(restored.buttons.map(button => button.name)).toEqual(['Search sessions', 'View options', 'Add workspace'])
+    expect(restored.buttons.map(button => button.name)).toEqual(['Search sessions', 'View options', 'Choose workspace'])
     expect(restored.buttons.map(({ right, width, height, top }) => ({ right, width, height, top })))
       .toEqual(plain.buttons.map(({ right, width, height, top }) => ({ right, width, height, top })))
     expect(await page.locator('[data-sidebar-workspace-header]').evaluate(header => header.children.length)).toBe(plainChildren)
