@@ -78,7 +78,7 @@ readlink packages/client/ui-agent-preset/node_modules/react   # 应指向本仓 
 node_modules/.bin/tsx scripts/gen-third-party-notices.ts   # lockfile/manifest 变动后确认通知文件无漂移
 pnpm run build                                             # hygiene 的 publint 会校验 tsdown 产物（gateway ./client 拆 node/browser 后必建）
 pnpm run hygiene                                           # lockfile 一致时可直接跑；34 项左右应全绿
-pnpm run lint                                              # 不在 hygiene 里；oxlint 1.82 的类型感知规则只扫 fork 侧，大合并后必跑
+DSH_GATE_CONCURRENCY=4 pnpm run lint                       # 不在 hygiene 里；oxlint 1.82 的类型感知规则只扫 fork 侧，大合并后必跑。本地必须带并发上限：默认 12 worker 全开时 tsgolint 为全仓类型图申请的内存可达数十 GB（2026-12-29 实测 30G 申请，24GB 机器直接内存压力）；worker 数是主要旋钮，上限按内存预算取 2–8
 pnpm run duplication                                       # 不在 hygiene 里；上游两目录并存/挪组的孪生文件会浮出 clone
 pnpm run doc-sync                                          # 不在 hygiene 里；gen 产物与侧车重录后的文档门禁
 env -u CI pnpm run test                                     # 全量单测；负载下少量 watcher/超时类用例会抖，单独复跑确认为准
