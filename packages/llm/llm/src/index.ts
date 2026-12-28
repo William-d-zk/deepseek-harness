@@ -49,6 +49,10 @@ export type * from './types.ts'
 export * from './content.ts'
 export * from './assistant-stream.ts'
 export type * from './message.ts'
+// MessageSourceMap reaches this module twice (types.ts forwards it from
+// message.ts and message.ts declares it); an explicit re-export resolves the
+// TS2308 star-export ambiguity.
+export type { MessageSourceMap } from './message.ts'
 export {
   CONTEXT_SUMMARY_MAX_CHARS, boundContextSummary, createAssistantMessage, createDeveloperMessage, createMessage,
   createSystemMessage, createToolResultMessage, createUserMessage, freezeMessage,
