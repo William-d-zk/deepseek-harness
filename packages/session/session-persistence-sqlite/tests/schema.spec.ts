@@ -445,7 +445,6 @@ describe('frame layout conversion', () => {
     const persistence = new SqliteSessionPersistence(ctx, ctx, { root }, {
       hasStoredJsonl: async () => false, list: async () => [], stat: async () => undefined,
       prepare: async () => { throw new Error('no legacy history') },
-      delete: async () => false,
     })
     await persistence.start()
     expect(info.mock.calls.map(([message]) => String(message)))
@@ -692,7 +691,6 @@ describe('frame layout conversion', () => {
     const persistence = new SqliteSessionPersistence(ctx, ctx, { root }, {
       hasStoredJsonl: async () => false, list: async () => [], stat: async () => undefined,
       prepare: async () => { throw new Error('no legacy history') },
-      delete: async () => false,
     })
     await persistence.start()
     expect(warn.mock.calls.map(([message]) => String(message))).toEqual([

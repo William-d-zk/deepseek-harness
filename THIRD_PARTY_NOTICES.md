@@ -51,7 +51,7 @@ External packages installed for runtime use or embedded in distributed Host or b
 | [`@codemirror/lang-css`](https://github.com/codemirror/lang-css) | MIT |
 | [`@codemirror/lang-go`](https://github.com/codemirror/lang-go) | MIT |
 | [`@codemirror/lang-html`](https://code.haverbeke.berlin/codemirror/lang-html) | MIT |
-| [`@codemirror/lang-java`](https://github.com/codemirror/lang-java) | MIT |
+| [`@codemirror/lang-java`](https://code.haverbeke.berlin/codemirror/lang-java) | MIT |
 | [`@codemirror/lang-javascript`](https://github.com/codemirror/lang-javascript) | MIT |
 | [`@codemirror/lang-json`](https://github.com/codemirror/lang-json) | MIT |
 | [`@codemirror/lang-less`](https://github.com/codemirror/lang-less) | MIT |

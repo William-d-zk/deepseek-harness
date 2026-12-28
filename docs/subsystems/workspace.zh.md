@@ -673,7 +673,9 @@ Host service backing the generated `ctx.remote.workspace` namespace.
 
 /**
  * Stream a complete Workspace baseline followed by ordered increments. A
- * non-owner receives only the Workspaces and Sessions `allows()` admits.
+ * non-owner receives only the Workspaces and Sessions `allows()` admits; a
+ * logged-in owner receives only the Workspaces whose directory and Sessions
+ * the account policy admits.
  * When a delivered Workspace is no longer admitted at its next change, the
  * next change of its default environment, or the next order change, the
  * stream sends a `replace` frame with the complete filtered state instead
@@ -886,27 +888,6 @@ archiveSession(sessionId: SessionId, options: ArchiveSessionOptions = {}): Promi
  *   remained), or `undefined` when no Workspace has that id.
  */
 archiveAllSessions(workspaceId: WorkspaceId): Promise<readonly SessionId[] | undefined>
-
-/**
- * Permanently delete one session: its workspace accounting and its durable
- * records. Unlike {@link archiveSession}, nothing about the session
- * survives — it leaves every workspace's `sessionIds`, the archive set, and
- * the pin set, the persistence backend removes the stored log, and the
- * projection cache drops its derived row, so no bucket, no restart, and no
- * stale cache document shows it again.
- *
- * The session must exist (live or in session persistence); without
- * `stopActivity` it must also be inactive, asked exactly as archiving asks:
- * one `workspace/session-activity` waterfall, and any reported activity
- * rejects with {@link WorkspaceActiveSessionError} before anything is
- * written. With `stopActivity` the deletion skips the activity check, so
- * the `workspace/session-stop` providers are asked to stop the session's
- * work before its records are removed.
- * @param sessionId - The session to delete.
- * @param options - Whether running work is stopped instead of refusing.
- * @returns resolution after durability and, with `stopActivity`, after every stop request was issued.
- */
-deleteSession(sessionId: SessionId, options: DeleteSessionOptions = {}): Promise<void>
 
 /**
  * Unarchive one session durably by dropping it from the registry-global

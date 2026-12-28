@@ -240,8 +240,11 @@ export class SessionController extends TypertRemoteService {
    */
   private workspaceHintOf(sessionId: SessionId): RemoteSessionHints | undefined {
     try {
-      for (const workspace of this.ctx.workspaceRegistry.list()) {
-        if (workspace.sessionIds.includes(sessionId)) return { workspacePath: workspace.path }
+      const registry = this.ctx.workspaceRegistry
+      for (const workspace of registry.list()) {
+        if (workspace.sessionIds.includes(sessionId)) {
+          return { workspacePath: registry.environments.mainDirectory(workspace.defaultEnvironmentId) }
+        }
       }
     } catch {
       return undefined

@@ -117,7 +117,10 @@ export class WorkspaceController extends TypertRemoteService {
 
   /** The registered directory of one Workspace, when it still exists. */
   private pathOf(workspaceId: WorkspaceId): string | undefined {
-    return this.ctx.workspaceRegistry.get(workspaceId)?.path
+    const workspace = this.ctx.workspaceRegistry.get(workspaceId)
+    return workspace === undefined
+      ? undefined
+      : this.ctx.workspaceRegistry.environments.mainDirectory(workspace.defaultEnvironmentId)
   }
 
   /**

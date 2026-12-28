@@ -369,7 +369,7 @@ export class WorkspaceCommands {
       throw new RemoteError(
         'workspace/session-delete-failed',
         error.message,
-        { sessionId: error.sessionId, sessionIds: error.sessionIds },
+        { sessionId: error.sessionId, sessionIds: error.remainingSessionIds },
         { cause: error },
       )
     }

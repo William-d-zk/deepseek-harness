@@ -121,26 +121,21 @@ describe('fixed stop routing', () => {
     expect(b.cancel).toHaveBeenCalledOnce()
   })
 
-  it('stops the running turn while a pending interaction owns the composer', async () => {
+  it('clears when an approval appears and disappears between presses', async () => {
     const b = await bench()
     const publish = b.runtime.ctx.uiSession.registerPendingInteraction<SessionPendingInteractionBase>(() => 0)
-    const remove = publish({ kind: 'question', key: 'request-a', sessionId: 's1' as SessionId }, async () => {})
-    expect(b.press()).toHaveBeenCalledOnce()
-    expect(b.press()).toHaveBeenCalledOnce()
-    await Promise.resolve()
-    expect(b.cancel).toHaveBeenCalledOnce()
+    b.press()
+    const remove = publish({ kind: 'approval', key: 'request-a', sessionId: 's1' as SessionId }, async () => {})
+    expect(b.press()).not.toHaveBeenCalled()
     remove()
-  })
-
-  it('keeps the remaining guards while a pending interaction is up', async () => {
-    const b = await bench()
-    const publish = b.runtime.ctx.uiSession.registerPendingInteraction<SessionPendingInteractionBase>(() => 0)
-    const remove = publish({ kind: 'question', key: 'request-a', sessionId: 's1' as SessionId }, async () => {})
-    await b.runtime.sessions.updateSessionSnapshot('s1', (draft) => { draft.running = false })
-    expect(b.press()).not.toHaveBeenCalled()
-    expect(b.press()).not.toHaveBeenCalled()
+    b.press()
     expect(b.cancel).not.toHaveBeenCalled()
-    remove()
+    const removeSecond = publish({ kind: 'approval', key: 'request-b', sessionId: 's1' as SessionId }, async () => {})
+    removeSecond()
+    b.press()
+    expect(b.cancel).not.toHaveBeenCalled()
+    b.press()
+    expect(b.cancel).toHaveBeenCalledOnce()
   })
 
   it("keeps this Session's double-Escape sequence when another Session gains a pending interaction", async () => {

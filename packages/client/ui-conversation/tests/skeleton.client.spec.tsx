@@ -28,8 +28,8 @@ import { ConversationSession, ConversationSessionHeader } from '../src/client/sk
 import { conversationPhase } from '../src/client/contract/snapshot.ts'
 import { HeroShell } from '../src/client/skeleton/EmptyHero.tsx'
 import './control-row-dom.ts'
-import { InputBar } from '../src/client/input/InputBar.tsx'
-import type { InputBarProps } from '../src/client/input/InputBar.tsx'
+import { InputBar } from '../src/client/skeleton/InputBar.tsx'
+import type { InputBarProps } from '../src/client/skeleton/InputBar.tsx'
 import type {
   ComposerBarOwnerProps, ConversationContentInputProps, ConversationContentProps,
   WorkspaceSelectedHandler, WorkspaceSessionAdopter,
@@ -461,14 +461,14 @@ describe('Hero chrome', () => {
   it('shows an owner headline instead of the default headline and preview badge', () => {
     const view = render(<HeroShell t={makeTranslate(en, commonEn)} renderSlot={(() => null) as never} headline="Review demo #42" />)
     expect(view.getByText('Review demo #42')).toBeTruthy()
-    expect(view.queryByText('Into the Unknown')).toBeNull()
+    expect(view.queryByText('From dialogue to enterprise apps')).toBeNull()
     expect(view.queryByText('Preview')).toBeNull()
   })
 
   it('keeps the preview badge beside what a headline layer renders in place of the default headline', () => {
     const renderSlot = (key: string) => key === 'conversation.hero.headline' ? <span>Good morning</span> : null
     const view = render(<HeroShell t={makeTranslate(en, commonEn)} renderSlot={renderSlot as never} standalone />)
-    expect(view.queryByText('Into the Unknown')).toBeNull()
+    expect(view.queryByText('From dialogue to enterprise apps')).toBeNull()
     expect(view.getByText('Preview').parentElement).toBe(view.getByText('Good morning').parentElement)
   })
 

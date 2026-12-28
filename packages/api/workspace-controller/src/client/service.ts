@@ -162,6 +162,7 @@ export interface IWorkspaces {
    * Session's running work as part of the removal; `stopActivity` is accepted
    * for surface compatibility and does not change that behavior.
    * @param sessionId - Session to delete.
+   * @param options - accepted for surface compatibility; it does not change the removal behavior.
    * @throws {WorkspaceCommandError} when the Host refuses; a release that does
    *   not finish in time fails as `workspace/session-release-timeout`.
    */

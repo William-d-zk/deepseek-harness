@@ -272,6 +272,19 @@ export interface Config {
   readonly nativeOpen?: never
   /** Positive integral milliseconds of list work before yielding between complete rows. */
   readonly listWorkSliceMs?: number
+  /**
+   * Serve the desktop handoff verbs (`openWorkspacePath`,
+   * `workspacePathApplications`, and the capability probes that drive their
+   * browser affordances). Deployments without a serving desktop on the
+   * caller's side of the wire set false. Default: true.
+   */
+  readonly openWorkspacePath?: boolean
+  /**
+   * Serve `initializeDefaultModel`, the host-level default-model write.
+   * Multi-tenant deployments set false: one caller's write selects for every
+   * session created later. Default: true.
+   */
+  readonly initializeDefaultModel?: boolean
   /** Maximum hits requested per expanded continuation window in `session/searchStream`. Defaults to 100. */
   readonly searchExpandedLimit?: number
 }

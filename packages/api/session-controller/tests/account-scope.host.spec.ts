@@ -84,15 +84,19 @@ describe('SessionController account scope', () => {
     const seen = asAccount('u1', () => controller.list({}, new AbortController().signal))
     await expect(seen).resolves.toEqual({ items: [expect.objectContaining({ sessionId: session.id })] })
     await expect(asAccount('u2', () => controller.list({}, new AbortController().signal))).resolves.toEqual({ items: [] })
-    await expect(asAccount('u2', () => controller.search({ query: 'anything' }, new AbortController().signal)))
-      .resolves.toMatchObject({ items: [] })
+    await expect(asAccount('u2', async () => {
+      const frames: unknown[] = []
+      for await (const frame of controller.searchStream({ query: 'anything' }, new AbortController().signal)) frames.push(frame)
+      return frames
+    })).resolves.toEqual([])
   })
 
   it('hands the workspace hint to the policy for unmirrored sessions', async () => {
     const ctx = await context()
     const session = await createLiveSession(ctx, { id: brandString<SessionId>('scope-target') })
     ctx.provide('workspaceRegistry', {
-      list: () => [{ path: '/ws/alice/app', sessionIds: [session.id] }],
+      list: () => [{ sessionIds: [session.id], defaultEnvironmentId: 'env-1' }],
+      environments: { mainDirectory: () => '/ws/alice/app' },
     } as never)
     const controller = await createSessionTestController(ctx, defaults)
     ctx.remoteAccess.registerAccountPolicy({

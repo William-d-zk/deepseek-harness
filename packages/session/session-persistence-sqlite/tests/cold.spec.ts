@@ -1061,7 +1061,6 @@ it('covers SqliteSessionPersistence default 30-day archiving, warning logs, and 
   const persistence = new SqliteSessionPersistence(ctx, ctx, { root, coldAfterDays: 0 }, {
     hasStoredJsonl: async () => false, list: async () => [], stat: async () => undefined,
     prepare: async () => { throw new Error('no legacy history') },
-    delete: async () => false,
   })
   await persistence.start()
   const w = await persistence.create(header)
@@ -1079,7 +1078,6 @@ it('covers SqliteSessionPersistence default 30-day archiving, warning logs, and 
   const persistence2 = new SqliteSessionPersistence(ctx2, ctx2, { root }, {
     hasStoredJsonl: async () => false, list: async () => [], stat: async () => undefined,
     prepare: async () => { throw new Error('no legacy history') },
-    delete: async () => false,
   })
   await persistence2.start()
   await expect.poll(() => warn2.mock.calls.some(([msg]) => String(msg).includes('SQLite Session archive maintenance failed'))).toBe(true)

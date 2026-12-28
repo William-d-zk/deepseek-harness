@@ -172,7 +172,6 @@ describe('plugin configuration', () => {
     const provider = new SqliteSessionPersistence(ctx, ctx, { root }, {
       hasStoredJsonl: async () => false, list: async () => [], stat: async () => undefined,
       prepare: async () => { throw new Error('no legacy history') },
-      delete: async () => false,
     })
     const writer = await provider.create(header)
     await writer.append([event(0), large(1)]); await writer.close()
