@@ -78,7 +78,7 @@ readlink packages/client/ui-agent-preset/node_modules/react   # 应指向本仓 
 node_modules/.bin/tsx scripts/gen-third-party-notices.ts   # lockfile/manifest 变动后确认通知文件无漂移
 pnpm run build                                             # hygiene 的 publint 会校验 tsdown 产物（gateway ./client 拆 node/browser 后必建）
 pnpm run hygiene                                           # lockfile 一致时可直接跑；34 项左右应全绿
-DSH_GATE_CONCURRENCY=4 pnpm run lint                       # 不在 hygiene 里；oxlint 1.82 的类型感知规则只扫 fork 侧，大合并后必跑。本地必须带并发上限：默认 12 worker 全开时 tsgolint 为全仓类型图申请的内存可达数十 GB（2026-12-29 实测 30G 申请，24GB 机器直接内存压力）；worker 数是主要旋钮，上限按内存预算取 2–8
+pnpm run lint                                              # 不在 hygiene 里；oxlint 1.82 的类型感知规则只扫 fork 侧，大合并后必跑。tsgolint 常驻 ~5GB RSS 到跑完为止：全仓类型图只加载一份跨线程共享，实测 2 与 12 线程 RSS 都是 ~5GB、时长都是 ~110s（DSH_OXLINT_THREADS 只压 CPU 不压内存；VSZ ~460GB 是 arena 地址空间预约，非实占）。跑前先确认包级链接没被 dsh-alioth 覆写（见 §3），毒链接的类型图会以 error-typed 级联产出成串伪 no-unsafe-* error
 pnpm run duplication                                       # 不在 hygiene 里；上游两目录并存/挪组的孪生文件会浮出 clone
 pnpm run doc-sync                                          # 不在 hygiene 里；gen 产物与侧车重录后的文档门禁
 env -u CI pnpm run test                                     # 全量单测；负载下少量 watcher/超时类用例会抖，单独复跑确认为准
@@ -111,7 +111,7 @@ fork 策略（工具链钉版、推送时机等）由所有者决定：演练完
 - **pi 钉版浮出机制第三年生效**：fork overrides 1.10.0 → 上游 1.11.0 且 patch 换 `@earendil-works__pi-ai@1.11.0.patch`，照 rc.4 条目直接改 overrides 版本号即可。
 - **Node 26 改名面随上游新 workflow 扩大**：本窗口新增 `ci-standby.yml`、`build-exe-for-python-sdk.yml`（targets 变成 push/PR 条件表达式——fork spec 的 `toMatchObject({ targets })` 断言要跟改成完整条件串）、approval machine、desktop 发布族等，都带 node-24 拼写。改名 sed 扫全 `.github/workflows/*.yml`（保留 ci.yml 兼容矩阵的 `node: '24.22.3'` floor），且 spec 的 **argv fixture**（`--targets=node24-…`，builder 按 NODE_RANGE 拒收 node24）与 `node-version` 断言都要跟。
 - **worktree 合并缺 per-package node_modules**：pre-commit 的 pi-ai provider metadata 钩子在 worktree 里 `ERR_MODULE_NOT_FOUND @earendil-works/pi-ai`——主 checkout 的包级 node_modules 不会被根链接覆盖。定向 `ln -sfn "$MAIN/packages/llm/llm-pi-ai/node_modules" /tmp/wt-merge/packages/llm/llm-pi-ai/node_modules` 即过，不必在 worktree 全量 install。
-- **dsh-alioth 下游覆写会在合并中途复发并以类型错显形**：typecheck 报 vendored 类型缺 fork patch 的参数（`subagent-oar` 的 `installation?.({ env })` 报 TS2554 Expected 0 arguments）＝包级链接被重写到 dsh-alioth 的**未打补丁** store（link 时间戳会说话，`readlink packages/experimental/subagent-oar/node_modules/@botiverse/oar`）。`env -u CI pnpm install --force` 重链 + 删 `.vitest-cache`/`.vite-temp`，并在下游仓再次 install 后复查。
+- **dsh-alioth 下游覆写会在合并中途复发并以类型错显形**：typecheck 报 vendored 类型缺 fork patch 的参数（`subagent-oar` 的 `installation?.({ env })` 报 TS2554 Expected 0 arguments）＝包级链接被重写到 dsh-alioth 的**未打补丁** store（link 时间戳会说话，`readlink packages/experimental/subagent-oar/node_modules/@botiverse/oar`）。`env -u CI pnpm install --force` 重链 + 删 `.vitest-cache`/`.vite-temp`，并在下游仓再次 install 后复查。2026-12-29 一天内复发两次（02:40、03:01，疑似下游侧定时/并行 install），且毒链接不止 oar——react/react-dom/zod/koffi/node-pty/diff 全波及；tsgolint 的全量 lint 对此最敏感（error-typed 级联出 20 个伪 `no-unsafe-*`/`no-unnecessary-type-assertion`，重链后归零）。根治只能从下游仓做：把 harness 路径移出其 workspace 成员，或其 install 后自动重链；本仓侧无解，重链是唯一反应。
 
 0.3.0-rc.4 的五条（2026-12-23 合并后复核，rc.1 各条继续成立；残余 = `client-bundle-chunk-deps` ×2、`client-bundle-purity` TMPDIR、`plugin-manager` ×1——zstd 与 plugin-manager 第二用例本轮通过，属基线内并行抖动；另两个新增失败族是 fork 产品文案与上游测试断言的分歧，已把 workspace-browser 与 conversation skeleton 的断言 fork 化）：
 
