@@ -185,6 +185,14 @@ const GENERIC_SKIPS: readonly GenericSkip[] = [
   { file: 'packages/extensions/ui-cordis/src/client/CordisPreparingRow.tsx', upstream: ['cordis'] },
   { file: 'packages/extensions/ui-cordis/src/client/CordisRunRow.tsx', upstream: ['cordis'] },
   { file: 'packages/extensions/ui-cordis/src/client/locales.ts', upstream: ['cordis'] },
+  // Upstream master's own rescope sites carried by the 0.4.1-alpha.1 merge:
+  // alias tables, preset ids and seed copy spell `cordis` as product data.
+  { file: 'packages/boot/app-boot/tests/cordis-alias-resolution.spec.ts', upstream: ['cordis'] },
+  { file: 'packages/client/web/src/platform.ts', upstream: ['cordis'] },
+  { file: 'packages/client/web/src/seed.ts', upstream: ['cordis'] },
+  { file: 'packages/typert/generator/src/compiler/analyzer.ts', upstream: ['cordis'] },
+  { file: 'packages/util/official-bundles/src/cordis-aliases.ts', upstream: RENAMES.map(rename => rename.upstream) },
+  { file: 'packages/util/official-bundles/tests/cordis-aliases.spec.ts', upstream: RENAMES.map(rename => rename.upstream) },
 ]
 
 /** A string that must appear exactly `count` times once the rescope has run. */
@@ -199,7 +207,7 @@ const POSTCONDITIONS: readonly PostCondition[] = [
   { file: 'vendor/hmr/package.json', text: '"name": "@deepseek-ai/cordis-plugin-hmr"', count: 1 },
   { file: 'scripts/cordis-walk.ts', text: '@deepseek-ai\\/cordis', count: 1 },
   { file: 'scripts/cordis-walk.ts', text: '!== \'@deepseek-ai/cordis\'', count: 1 },
-  { file: 'packages/typert/generator/src/compiler/analyzer.ts', text: '!== \'@deepseek-ai/cordis\'', count: 2 },
+  { file: 'packages/typert/generator/src/compiler/analyzer.ts', text: "new Set(['cordis', '@deepseek-ai/cordis'])", count: 1 },
   { file: 'scripts/check-workspace-constraints.ts', text: '?.[\'@deepseek-ai/cordis\']', count: 2 },
   { file: 'packages/boot/app-boot/tsdown.config.ts', text: '[\'@deepseek-ai/cordis-plugin-include\']', count: 1 },
   { file: 'tsconfig.base.json', text: '"@deepseek-ai/cordis-plugin-loader": ["./vendor/loader/src"]', count: 1 },
@@ -489,6 +497,10 @@ const VENDORED_LIBRARY = /^@deepseek-ai\\/(?:(?:cosmokit|schemastery)(?:\\/|$)|c
  */
 export function isRescopeExcluded(file: string): boolean {
   if (file === 'scripts/rescope-vendor.ts') return true // the mapping itself
+  // The seed fixture deliberately loads and asserts the pre-rescope `cordis` id:
+  // every occurrence is test data, so neither the line pass nor the module pass
+  // may touch it.
+  if (file === 'packages/client/web/tests/seed.client.spec.ts') return true
   if (file.startsWith('.agents/notes/')) return true // notes record what was true when written
   // Recorded model payloads quote documentation verbatim, so they must mirror the
   // sources on disk — including the notes this rescope leaves alone.

@@ -16,10 +16,9 @@ import type {
 } from '@deepseek-ai/dsh-settings/types'
 import { Remote, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 import type { JsonValue } from '@deepseek-ai/dsh-util-values'
-import z from '@deepseek-ai/schemastery'
-import { z as zod } from 'zod'
+import { z } from 'zod'
 import { CredentialsController } from './credentials.ts'
-import { ModelController, type ModelControllerConfig } from './models.ts'
+import { ModelController } from './models.ts'
 import type { SettingsDocumentOpenValue } from './types.ts'
 
 export { CredentialsController } from './credentials.ts'
@@ -27,10 +26,7 @@ export { ModelController } from './models.ts'
 export type { ModelControllerConfig } from './models.ts'
 export type * from './types.ts'
 
-const settingsNamespaceRequestSchema = zod.object({ ns: zod.string().min(1) })
-
-/** Deployment policy switches forwarded to the mounted controllers. */
-export interface Config extends ModelControllerConfig {}
+const settingsNamespaceRequestSchema = z.object({ ns: z.string().min(1) })
 
 /** Read abort state afresh after an awaited provider or opener call. */
 function isAborted(signal: AbortSignal): boolean {
@@ -80,10 +76,6 @@ declare module '@deepseek-ai/cordis' {
  * `settings/conflict` or `settings/rejected` with the service's message.
  */
 export class SettingsController extends TypertRemoteService {
-  /** Deployment policy switches forwarded to the mounted controllers. */
-  static Config: z<Config> = z.object({
-    initializeDefaultModel: z.boolean().default(true),
-  })
 
   private readonly openTextFile: (path: string, signal: AbortSignal) => Promise<void>
 
@@ -94,10 +86,9 @@ export class SettingsController extends TypertRemoteService {
    * missing-provider diagnostic; models is registered only while the LLM
    * registry and the Agent default-model service are present.
    * @param ctx - Host context where settings and credential providers may be mounted.
-   * @param config - deployment policy switches forwarded to the mounted controllers.
    * @param internals - replaceable native integrations for direct unit tests.
    */
-  constructor(ctx: Context, config: Config, internals: SettingsControllerInternals = {}) {
+  constructor(ctx: Context, internals: SettingsControllerInternals = {}) {
     super(ctx, 'settingsController', { namespace: 'settings' })
     this.openTextFile = internals.openTextFile ?? openNativeTextFile
     ctx.use(CredentialsController)
