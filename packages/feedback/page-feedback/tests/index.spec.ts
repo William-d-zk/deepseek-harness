@@ -25,7 +25,7 @@ describe('page-feedback plugin', () => {
     const ctx = new Context()
     const dir = freshRoot()
     try {
-      const fiber = await ctx.plugin((c: Context, config: { dbPath?: string }) => { apply(c, config) }, {
+      const fiber = await ctx.use((c: Context, config: { dbPath?: string }) => { apply(c, config) }, {
         dbPath: join(dir, 'f.db'),
       })
       const store = ctx.pageFeedback
@@ -43,7 +43,7 @@ describe('page-feedback plugin', () => {
     const dir = freshRoot()
     process.env.DSH_PAGE_FEEDBACK_DB_PATH = join(dir, 'env.db')
     try {
-      const fiber = await ctx.plugin((c: Context, config: { dbPath?: string }) => { apply(c, config) }, {})
+      const fiber = await ctx.use((c: Context, config: { dbPath?: string }) => { apply(c, config) }, {})
       expect(ctx.pageFeedback.health().ok).toBe(true)
       await fiber.dispose()
     } finally {
@@ -55,7 +55,7 @@ describe('page-feedback plugin', () => {
     const ctx = new Context()
     delete process.env.DSH_PAGE_FEEDBACK_DB_PATH
     try {
-      const fiber = await ctx.plugin((c: Context, config: { dbPath?: string }) => { apply(c, config) }, {})
+      const fiber = await ctx.use((c: Context, config: { dbPath?: string }) => { apply(c, config) }, {})
       expect(ctx.pageFeedback.health().ok).toBe(true)
       await fiber.dispose()
     } finally {

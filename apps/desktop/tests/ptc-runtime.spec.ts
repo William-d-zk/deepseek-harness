@@ -39,7 +39,6 @@ it.skipIf(process.platform !== 'darwin' || !electronInstalled).each(['workspace-
       await fs.writeFile('direct.txt', 'direct');
       let outside;
       try { await fs.writeFile('../outside.txt', 'outside'); outside = true } catch (error) { if (error.code !== 'EPERM' && error.code !== 'EACCES') throw error; outside = false }
-      // Scoped-repl programs yield the last expression; top-level return is a parse error.
       ({ electron: Boolean(process.versions.electron), env: { ...process.env }, outside });`,
     bindings: [{ global: 'tools', functions: { write: async () => { await writeFile(join(cwd, 'note.txt'), 'hello'); return null } } }],
   }))

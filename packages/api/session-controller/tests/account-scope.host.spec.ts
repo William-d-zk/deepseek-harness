@@ -15,9 +15,9 @@ function asAccount<T>(account: string, callback: () => T): T {
 
 async function context(): Promise<Context> {
   const ctx = new Context()
-  await ctx.plugin(SessionStore)
-  await ctx.plugin(MemorySessionDataService)
-  await ctx.plugin(AgentRegistry)
+  await ctx.use(SessionStore)
+  await ctx.use(MemorySessionDataService)
+  await ctx.use(AgentRegistry)
   onTestFinished(() => ctx.fiber.dispose())
   return ctx
 }

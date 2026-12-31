@@ -31,7 +31,8 @@ describe('sandbox context façade — escape surface is closed', () => {
     ['ctx.extend()', 'ctx.extend({})'],
     ['ctx.isolate()', 'ctx.isolate("x")'],
     ['ctx.intercept()', 'ctx.intercept("x", {})'],
-    ['ctx.plugin()', 'ctx.plugin({ apply() {} })'],
+    ['ctx.use()', 'ctx.use({ apply() {} })'],
+    ['ctx.use()', 'ctx.use({ apply() {} })'],
     ['ctx.set()', 'ctx.set("tools", 1)'],
     ['ctx.mixin()', 'ctx.mixin("x", [])'],
   ])('denies %s with a teaching error', async (_label, expr) => {
@@ -119,7 +120,7 @@ describe('sandbox context façade — escape surface is closed', () => {
     // The return guard's Promise arm only fires for a HOST-realm Promise (a vm-realm one is not
     // `instanceof` the host `Promise`).
     const harness = await setup()
-    harness.ctx.plugin({
+    harness.ctx.use({
       name: 'host-async-svc',
       apply(c) { c.provide('hostAsync', { grab: async () => 'host-fetched' }) },
     })

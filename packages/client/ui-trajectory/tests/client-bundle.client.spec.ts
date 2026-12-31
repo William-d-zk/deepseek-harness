@@ -104,8 +104,8 @@ describe('tsdown client artifact', () => {
     ctx.provide('configForms', { developerTools: { enabled: createSnapshotStore(true) }, get: () => stubConfigForm().scope } as never)
     const locale = await import('@deepseek-ai/dsh-client-locale/client')
     // The artifact injects `locale`: awaiting that plugin is what lets the deferred load register the tab.
-    await ctx.plugin({ inject: [...locale.inject], apply: locale.apply }).await()
-    const fiber = ctx.plugin(exports as { apply: (ctx: Context) => void })
+    await ctx.use({ inject: [...locale.inject], apply: locale.apply }).await()
+    const fiber = ctx.use(exports as { apply: (ctx: Context) => void })
     await fiber.await()
     expect(slots.entries('conversation.view').map(e => e.options.id)).toEqual(['trajectory'])
     expect(events.entries().length).toBeGreaterThan(0)
