@@ -299,17 +299,10 @@ export interface Config {
 - `source`: [`packages/api/settings-controller/src/index.ts`](../packages/api/settings-controller/src/index.ts)
 
 ```ts config-catalog
-/** Deployment policy switches forwarded to the mounted controllers. */
-export interface Config extends ModelControllerConfig {}
-
-/**
- * Deployment policy face the controller reads. Multi-tenant deployments set
- * `initializeDefaultModel` false: one caller's write selects for every session
- * created later.
- */
-export interface ModelControllerConfig {
-  /** Serve `models/initializeDefaultModel`, the host-level default-model write. Default: true. */
-  readonly initializeDefaultModel: boolean
+/** Host integrations replaceable by direct unit tests. */
+export interface SettingsControllerInternals {
+  /** Host text-editor integration used to open the settings document. */
+  readonly openTextFile?: (path: string, signal: AbortSignal) => Promise<void>
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-api-settings-controller -->

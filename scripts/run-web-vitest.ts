@@ -72,8 +72,8 @@ async function run(): Promise<void> {
   process.env.TEST = 'true'
   process.env.VITEST = 'true'
   process.env.NODE_ENV ??= 'test'
-  const vitest = await createVitest('test', {
-    ...options, watch: false, isolate: true, includeTaskLocation: true,
+  // Vitest 5 folds the former leading `mode` argument into the options object.
+  const vitest = await createVitest({ ...options, mode: 'test', watch: false, isolate: true, includeTaskLocation: true,
     reporters: ['default', ...process.env.GITHUB_ACTIONS === 'true' ? ['github-actions'] : [], reporter],
   })
   try {

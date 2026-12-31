@@ -53,7 +53,7 @@ describe('settings Remote', () => {
   it('reports an absent Config form service', async () => {
     const ctx = new Context()
     onTestFinished(() => ctx.fiber.dispose())
-    const controller = new SettingsController(ctx, { initializeDefaultModel: true })
+    const controller = new SettingsController(ctx)
     expect(() => controller.describe()).toThrow('settings service is absent')
     const failure = await controller.update('missing', {}, undefined).catch((error: unknown) => error)
     expect(remoteErrorOf(failure)?.code).toBe('gateway/internal')
@@ -62,7 +62,7 @@ describe('settings Remote', () => {
   it('opens the profile patch and contains opener failure and cancellation', async () => {
     const { ctx, profile } = await configurationFixture()
     const openTextFile = vi.fn(async (_path: string, _signal: AbortSignal) => {})
-    const controller = new SettingsController(ctx, { initializeDefaultModel: true }, { openTextFile })
+    const controller = new SettingsController(ctx, { openTextFile })
     const abort = new AbortController()
     await controller.openSettingsDocument(abort.signal)
     expect(openTextFile).toHaveBeenCalledWith(profile.patchPath, abort.signal)
@@ -77,7 +77,7 @@ describe('settings Remote', () => {
     const prepared = Promise.withResolvers<string>()
     vi.spyOn(ctx.settings, 'prepareDocument').mockReturnValue(prepared.promise)
     const openTextFile = vi.fn(async (_path: string, _signal: AbortSignal) => {})
-    const controller = new SettingsController(ctx, { initializeDefaultModel: true }, { openTextFile })
+    const controller = new SettingsController(ctx, { openTextFile })
     const abort = new AbortController()
     const opening = controller.openSettingsDocument(abort.signal)
     abort.abort()
@@ -106,7 +106,7 @@ it('reports a form removed after its write committed', async () => {
 it('classifies document preparation failures and cancellation during opening', async () => {
   const { ctx } = await configurationFixture({ hmr: false })
   let abort = new AbortController()
-  const controller = new SettingsController(ctx, { initializeDefaultModel: true }, { openTextFile: async () => {
+  const controller = new SettingsController(ctx, { openTextFile: async () => {
     abort.abort(); throw new Error('opening cancelled')
   } })
   const prepare = vi.spyOn(ctx.settings, 'prepareDocument')

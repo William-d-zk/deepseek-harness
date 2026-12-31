@@ -41,7 +41,6 @@ describe('session-log-download real Loader composition', () => {
       fetch: { register: () => () => Promise.resolve() },
     } as never)
     context.provide('remoteAccess', { admitsSession: () => true } as never)
-    await context.plugin(Loader)
     await context.use(Loader)
     context.loader.builtins.include = Include
     const modules = new Map<string, unknown>([
@@ -61,7 +60,6 @@ describe('session-log-download real Loader composition', () => {
       config: { path: pathToFileURL(configPath).href },
     })
     await context.loader.await()
-    await context.plugin(MemorySessionDataService)
     await context.use(MemorySessionDataService)
 
     const session = await createLiveSession(context, {
